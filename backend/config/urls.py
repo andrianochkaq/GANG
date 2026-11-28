@@ -10,6 +10,7 @@ urlpatterns = [
     path("api/auth/", include("apps.accounts.urls")),
     path("api/", include("apps.fridges.urls")),
     path("api/", include("apps.products.urls")),
+    path("api/", include("apps.chef.urls")),
     path("api/", include("apps.receipts.urls")),
     path("api/", include("apps.shopping.urls")),
     path("api/me/", CurrentUserView.as_view(), name="me"),
