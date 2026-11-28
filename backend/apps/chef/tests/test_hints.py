@@ -3,7 +3,7 @@ from decimal import Decimal
 import pytest
 
 from apps.chef.services.hints import add_ingredient_hints, build_ingredient_hint
-from apps.products.models import MeasureUnit, MeasurementConversion
+from apps.products.models import MeasurementConversion, MeasureUnit
 from apps.products.tests.factories import make_catalog_product, make_category
 
 pytestmark = pytest.mark.django_db

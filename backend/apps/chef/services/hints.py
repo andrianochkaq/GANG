@@ -10,8 +10,9 @@ never supplies the numbers. An ingredient gets no hint (``None``) when
   ``MAX_SPOONS`` spoons) to be worth a hint.
 
 The spoon is the biggest one that fits the amount at least once (a
-tablespoon, else a teaspoon), judged before rounding. The count is the amount divided by the
-table's grams per spoon, rounded to the nearest half.
+tablespoon, else a teaspoon), judged before rounding. The count is the
+amount divided by the table's grams per spoon, rounded to the nearest
+half.
 """
 
 from decimal import ROUND_HALF_UP, Decimal
