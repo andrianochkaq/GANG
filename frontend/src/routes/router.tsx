@@ -17,6 +17,7 @@ import AddProductSheet from '../features/fridge/AddProductSheet';
 import EditProductPage from '../features/fridge/EditProductPage';
 import FridgePage from '../features/fridge/FridgePage';
 import OpenFridgeLink from '../features/fridge/OpenFridgeLink';
+import UseFirst from '../features/fridge/UseFirst';
 import CurrentFridgeCard from '../features/fridges/CurrentFridgeCard';
 import FridgeSwitcher from '../features/fridges/FridgeSwitcher';
 import NotFoundPage from '../features/placeholder/NotFoundPage';
@@ -56,6 +57,7 @@ export const routes: RouteObject[] = [
                   <PlaceholderPage titleKey="shell.nav.fridge">
                     <CurrentFridgeCard />
                     <OpenFridgeLink />
+                    <UseFirst />
                   </PlaceholderPage>
                 ),
               },

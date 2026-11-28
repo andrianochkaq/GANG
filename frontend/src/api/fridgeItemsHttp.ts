@@ -16,6 +16,10 @@ export function itemsPath(fridgeId: string): string {
   return `${fridgePath(fridgeId)}items/`;
 }
 
+export function useFirstPath(fridgeId: string): string {
+  return `${itemsPath(fridgeId)}use-first/`;
+}
+
 export function itemPath(fridgeId: string, itemId: string): string {
   return `${itemsPath(fridgeId)}${encodeURIComponent(itemId)}/`;
 }
@@ -133,6 +137,13 @@ export const httpFridgeItemsApi: FridgeItemsApi = {
   deleteItem(fridgeId, itemId) {
     return call(async () => {
       await apiClient.delete(itemPath(fridgeId, itemId));
+    });
+  },
+  listUseFirst(fridgeId) {
+    return call(async () => {
+      const response = await apiClient.get(useFirstPath(fridgeId));
+      const data = z.object({ items: z.array(z.unknown()) }).parse(response.data);
+      return data.items.map(toFridgeItem);
     });
   },
 };

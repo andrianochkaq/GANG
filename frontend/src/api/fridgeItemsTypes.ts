@@ -45,6 +45,8 @@ export interface FridgeItemsApi {
   updateItem(fridgeId: string, itemId: string, patch: FridgeItemPatch): Promise<FridgeItem>;
   consumeItem(fridgeId: string, itemId: string, amount: number): Promise<ConsumeResult>;
   deleteItem(fridgeId: string, itemId: string): Promise<void>;
+  // Up to 50 items, the most urgent first (GET items/use-first/).
+  listUseFirst(fridgeId: string): Promise<FridgeItem[]>;
 }
 
 // NAME_MAX_LENGTH and the quantity field of the products serializers.
