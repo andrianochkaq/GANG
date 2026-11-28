@@ -1,0 +1,20 @@
+{
+  "conversions": [
+    {"product": "Цукор білий", "name_genitive": "цукру", "measure": "tsp", "grams": 4.2, "source": "USDA FoodData Central, household measures"},
+    {"product": "Цукор білий", "name_genitive": "цукру", "measure": "tbsp", "grams": 12.6, "source": "USDA FoodData Central, household measures"},
+    {"product": "Сіль кухонна", "name_genitive": "солі", "measure": "tsp", "grams": 6.0, "source": "USDA FoodData Central, household measures"},
+    {"product": "Сіль кухонна", "name_genitive": "солі", "measure": "tbsp", "grams": 18.0, "source": "USDA FoodData Central, household measures"},
+    {"product": "Борошно пшеничне", "name_genitive": "борошна", "measure": "tsp", "grams": 2.6, "source": "USDA FoodData Central, household measures"},
+    {"product": "Борошно пшеничне", "name_genitive": "борошна", "measure": "tbsp", "grams": 7.8, "source": "USDA FoodData Central, household measures"},
+    {"product": "Рис білий", "name_genitive": "рису", "measure": "tsp", "grams": 3.9, "source": "USDA FoodData Central, household measures"},
+    {"product": "Рис білий", "name_genitive": "рису", "measure": "tbsp", "grams": 11.6, "source": "USDA FoodData Central, household measures"},
+    {"product": "Масло вершкове 82,5%", "name_genitive": "масла", "measure": "tsp", "grams": 4.7, "source": "USDA FoodData Central, household measures"},
+    {"product": "Масло вершкове 82,5%", "name_genitive": "масла", "measure": "tbsp", "grams": 14.2, "source": "USDA FoodData Central, household measures"},
+    {"product": "Олія соняшникова", "name_genitive": "олії", "measure": "tsp", "grams": 4.5, "source": "USDA FoodData Central, household measures"},
+    {"product": "Олія соняшникова", "name_genitive": "олії", "measure": "tbsp", "grams": 13.6, "source": "USDA FoodData Central, household measures"},
+    {"product": "Молоко 2,5%", "name_genitive": "молока", "measure": "tsp", "grams": 5.1, "source": "USDA FoodData Central, household measures"},
+    {"product": "Молоко 2,5%", "name_genitive": "молока", "measure": "tbsp", "grams": 15.3, "source": "USDA FoodData Central, household measures"},
+    {"product": "Вода питна", "name_genitive": "води", "measure": "tsp", "grams": 4.9, "source": "USDA FoodData Central, household measures"},
+    {"product": "Вода питна", "name_genitive": "води", "measure": "tbsp", "grams": 14.8, "source": "USDA FoodData Central, household measures"}
+  ]
+}
