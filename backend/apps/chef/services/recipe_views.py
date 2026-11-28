@@ -51,15 +51,15 @@ def record_recipe_view(user, message_id, recipe_index):
 
 def list_pending_recipe_views(user):
     """Recipes opened in the last 24 hours with no answer yet, newest first."""
-    return (
-        ChefRecipeView.objects.filter(
-            user=user,
-            answered_at__isnull=True,
-            viewed_at__gte=timezone.now() - PENDING_WINDOW,
-            message__conversation__fridge__in=Fridge.objects.visible_to(user),
-        )
-        .select_related("message__conversation")
+    visible_fridges = Fridge.objects.visible_to(user)
+    window_start = timezone.now() - PENDING_WINDOW
+    recipe_views = ChefRecipeView.objects.filter(
+        user=user,
+        answered_at__isnull=True,
+        viewed_at__gte=window_start,
+        message__conversation__fridge__in=visible_fridges,
     )
+    return recipe_views.select_related("message__conversation")
 
 
 def answer_recipe_view(recipe_view, is_cooked):
@@ -75,13 +75,14 @@ def answer_recipe_view(recipe_view, is_cooked):
 
 
 def _find_message(user, message_id):
-    messages = ChefMessage.objects.select_related("conversation").filter(
+    visible_fridges = Fridge.objects.visible_to(user)
+    messages = ChefMessage.objects.filter(
         pk=message_id,
         role=ChefMessageRole.ASSISTANT,
         conversation__user=user,
-        conversation__fridge__in=Fridge.objects.visible_to(user),
+        conversation__fridge__in=visible_fridges,
     )
-    message = messages.first()
+    message = messages.select_related("conversation").first()
     if message is None:
         raise RecipeNotFoundError
     return message
