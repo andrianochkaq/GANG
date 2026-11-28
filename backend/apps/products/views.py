@@ -412,7 +412,11 @@ def _build_write_off_line_error_response(error):
     elif isinstance(cause, UnitConversionError):
         response = _build_unit_conversion_response(cause)
     else:
-        response = _build_item_not_found_response()
+        response = build_error_response(
+            "item_not_found",
+            "Цього продукту вже немає в холодильнику.",
+            status.HTTP_400_BAD_REQUEST,
+        )
     response.data["fields"] = {f"items.{error.position}": [response.data["detail"]]}
     return response
 
