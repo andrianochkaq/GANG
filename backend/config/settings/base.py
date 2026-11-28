@@ -154,6 +154,7 @@ REST_FRAMEWORK = {
         "code_ip": "5/hour",
         "code_target": "5/hour",
         "telegram_start": "20/hour",
+        "barcode_lookup": "120/hour",
     },
 }
 
@@ -202,6 +203,19 @@ AI_API_KEY = os.environ.get("AI_API_KEY", "")
 AI_VISION_MODEL = os.environ.get("AI_VISION_MODEL", "")
 AI_TIMEOUT_SECONDS = int(os.environ.get("AI_TIMEOUT_SECONDS", "60"))
 AI_MAX_RETRIES = int(os.environ.get("AI_MAX_RETRIES", "2"))
+
+# Open Food Facts, the second source of the barcode lookup (after our own
+# catalog). An empty base URL turns it off. Open Food Facts asks every
+# client to send a User-Agent that names the app and a way to reach it.
+OPEN_FOOD_FACTS_BASE_URL = os.environ.get(
+    "OPEN_FOOD_FACTS_BASE_URL", "https://world.openfoodfacts.org"
+)
+OPEN_FOOD_FACTS_USER_AGENT = os.environ.get(
+    "OPEN_FOOD_FACTS_USER_AGENT", "FreeCook/1.0 (https://github.com/andrianochkaq/GANG)"
+)
+OPEN_FOOD_FACTS_TIMEOUT_SECONDS = int(
+    os.environ.get("OPEN_FOOD_FACTS_TIMEOUT_SECONDS", "5")
+)
 
 CELERY_BROKER_URL = REDIS_URL
 CELERY_RESULT_BACKEND = REDIS_URL

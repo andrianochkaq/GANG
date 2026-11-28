@@ -18,11 +18,17 @@ from decimal import Decimal
 from django.conf import settings
 from django.contrib.postgres.indexes import GinIndex
 from django.core.exceptions import ValidationError
-from django.core.validators import MaxValueValidator, MinValueValidator
+from django.core.validators import (
+    MaxValueValidator,
+    MinValueValidator,
+    RegexValidator,
+)
 from django.db import models
 from django.utils import timezone
 
 from .validators import validate_aliases
+
+BARCODE_MAX_LENGTH = 14
 
 MAX_KCAL_PER_100G = 900
 MAX_NUTRIENT_GRAMS_PER_100G = 100
@@ -102,6 +108,13 @@ class CatalogProduct(models.Model):
         null=True,
         blank=True,
         validators=[MinValueValidator(Decimal("0.001"))],
+    )
+    barcode = models.CharField(
+        max_length=BARCODE_MAX_LENGTH,
+        unique=True,
+        null=True,
+        blank=True,
+        validators=[RegexValidator(r"^\d{8,14}$", "Штрихкод має містити 8–14 цифр.")],
     )
 
     class Meta:

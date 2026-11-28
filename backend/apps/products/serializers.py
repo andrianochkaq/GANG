@@ -5,6 +5,7 @@ from decimal import Decimal
 from rest_framework import serializers
 
 from .models import CatalogProduct, Category, FridgeItem, ProductUnit, StockReason
+from .services.barcode import SOURCE_CATALOG, SOURCE_OPEN_FOOD_FACTS
 from .services.suggestions import SuggestionSource
 
 NAME_MAX_LENGTH = 120
@@ -188,3 +189,46 @@ class ProductSuggestionSerializer(serializers.Serializer):
 
 class ProductSuggestionListSerializer(serializers.Serializer):
     suggestions = ProductSuggestionSerializer(many=True)
+
+
+class BarcodeAttributionSerializer(serializers.Serializer):
+    """Credit that the license of Open Food Facts (ODbL) asks to show."""
+
+    source = serializers.CharField()
+    license = serializers.CharField()
+    license_url = serializers.URLField()
+    url = serializers.URLField()
+
+
+class BarcodeProductSerializer(serializers.Serializer):
+    """The product behind a barcode, as the add product form needs it.
+
+    ``source`` says where it came from. ``category`` is a slug (empty when
+    the category is unknown) and ``catalog_product`` is set only for our own
+    catalog. ``attribution`` is set only for Open Food Facts.
+    """
+
+    barcode = serializers.CharField()
+    name = serializers.CharField()
+    category = serializers.CharField(allow_null=True)
+    unit = serializers.ChoiceField(choices=ProductUnit.choices)
+    kcal_per_100g = serializers.DecimalField(
+        max_digits=5, decimal_places=1, allow_null=True
+    )
+    protein_per_100g = serializers.DecimalField(
+        max_digits=5, decimal_places=1, allow_null=True
+    )
+    fat_per_100g = serializers.DecimalField(
+        max_digits=5, decimal_places=1, allow_null=True
+    )
+    carbs_per_100g = serializers.DecimalField(
+        max_digits=5, decimal_places=1, allow_null=True
+    )
+    source = serializers.ChoiceField(
+        choices=[
+            (SOURCE_CATALOG, "Каталог"),
+            (SOURCE_OPEN_FOOD_FACTS, "Open Food Facts"),
+        ]
+    )
+    catalog_product = serializers.UUIDField(allow_null=True)
+    attribution = BarcodeAttributionSerializer(allow_null=True)

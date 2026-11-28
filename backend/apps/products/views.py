@@ -1,15 +1,22 @@
-"""The fridge items API: list, add, change, remove, consume, suggest, use first.
+"""The products API: fridge items, and the barcode lookup.
 
-Everything lives under ``/api/fridges/<fridge_id>/items/`` and is open to
+Fridge items: list, add, change, remove, consume, suggest, use first.
+They live under ``/api/fridges/<fridge_id>/items/`` and are open to
 the active members of that fridge only; anybody else gets 404
 (``IsFridgeMember``). The rules are in ``services/stock.py``; suggestions
-are found by ``services/suggestions.py``.
+are found by ``services/suggestions.py``. The barcode lookup
+(``/api/products/barcodes/<code>/``) is open to any signed-in person and
+is done by ``services/barcode.py``.
 """
+
+from dataclasses import asdict
 
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
+from rest_framework.views import APIView
 from rest_framework.viewsets import GenericViewSet
 
 from apps.accounts.serializers import ApiErrorSerializer
@@ -23,6 +30,7 @@ from apps.fridges.permissions import IsFridgeMember
 from .models import FridgeItem, ProductUnit
 from .pagination import FridgeItemCursorPagination
 from .serializers import (
+    BarcodeProductSerializer,
     FridgeItemBulkResponseSerializer,
     FridgeItemBulkSerializer,
     FridgeItemConsumeResponseSerializer,
@@ -35,6 +43,7 @@ from .serializers import (
     ProductSuggestionSerializer,
     UseFirstListSerializer,
 )
+from .services.barcode import InvalidBarcodeError, look_up_barcode
 from .services.stock import (
     CategoryRequiredError,
     ItemNotFoundError,
@@ -233,6 +242,38 @@ class FridgeItemViewSet(GenericViewSet):
         if remaining_item is not None:
             item_data = FridgeItemSerializer(remaining_item).data
         return Response({"removed": remaining_item is None, "item": item_data})
+
+
+class BarcodeLookupView(APIView):
+    """``GET /api/products/barcodes/<code>/``: find a product by its EAN."""
+
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "barcode_lookup"
+
+    @extend_schema(
+        responses={
+            200: BarcodeProductSerializer,
+            400: ApiErrorSerializer,
+            404: ApiErrorSerializer,
+        },
+        summary="Find a product by EAN-8 or EAN-13: catalog, then Open Food Facts",
+    )
+    def get(self, request, barcode):
+        try:
+            found = look_up_barcode(barcode)
+        except InvalidBarcodeError:
+            return build_error_response(
+                "invalid_barcode",
+                "Штрихкод має містити 8 або 13 цифр і бути правильним.",
+                status.HTTP_400_BAD_REQUEST,
+            )
+        if found is None:
+            return build_error_response(
+                "barcode_not_found",
+                "Продукт зі штрихкодом не знайдено. Додайте його вручну.",
+                status.HTTP_404_NOT_FOUND,
+            )
+        return Response(BarcodeProductSerializer(asdict(found)).data)
 
 
 def _get_fridge(fridge_id):
