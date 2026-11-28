@@ -194,6 +194,15 @@ TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
 TELEGRAM_BOT_USERNAME = os.environ.get("TELEGRAM_BOT_USERNAME", "")
 TELEGRAM_WEBHOOK_SECRET = os.environ.get("TELEGRAM_WEBHOOK_SECRET", "")
 
+# AI provider for receipt recognition (and the AI Chef later), used by
+# core/ai/client.py. AI_PROVIDER is "openai" or "gemini". An empty
+# AI_VISION_MODEL means the client's default model of the provider.
+AI_PROVIDER = os.environ.get("AI_PROVIDER", "openai")
+AI_API_KEY = os.environ.get("AI_API_KEY", "")
+AI_VISION_MODEL = os.environ.get("AI_VISION_MODEL", "")
+AI_TIMEOUT_SECONDS = int(os.environ.get("AI_TIMEOUT_SECONDS", "60"))
+AI_MAX_RETRIES = int(os.environ.get("AI_MAX_RETRIES", "2"))
+
 CELERY_BROKER_URL = REDIS_URL
 CELERY_RESULT_BACKEND = REDIS_URL
 CELERY_TIMEZONE = TIME_ZONE

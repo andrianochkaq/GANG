@@ -1,0 +1,457 @@
+{
+  "description": "Hand-written answers of the vision model for ten Ukrainian receipts, with the food lines each receipt really has. Receipt 09 misses one food line on purpose. They test the checking pipeline only; they say nothing about the real model.",
+  "category_slugs": [
+    "dairy",
+    "vegetables",
+    "fruit",
+    "meat",
+    "bakery",
+    "grocery",
+    "drinks",
+    "sweets"
+  ],
+  "receipts": [
+    {
+      "id": "receipt-01",
+      "model_output": {
+        "is_receipt": true,
+        "lines": [
+          {
+            "name": "Молоко 2,5%",
+            "quantity": 0.9,
+            "unit": "l",
+            "category": "dairy",
+            "confidence": 0.95
+          },
+          {
+            "name": "Хліб житній",
+            "quantity": 1,
+            "unit": "pcs",
+            "category": "bakery",
+            "confidence": 0.95
+          },
+          {
+            "name": "Яйця",
+            "quantity": 10,
+            "unit": "pcs",
+            "category": "dairy",
+            "confidence": 0.95
+          },
+          {
+            "name": "Банани",
+            "quantity": 1.2,
+            "unit": "kg",
+            "category": "fruit",
+            "confidence": 0.9
+          },
+          {
+            "name": "Пакет",
+            "quantity": 1,
+            "unit": "pcs",
+            "category": "household",
+            "confidence": 0.95
+          }
+        ]
+      },
+      "expected_food": [
+        "Молоко 2,5%",
+        "Хліб житній",
+        "Яйця",
+        "Банани"
+      ]
+    },
+    {
+      "id": "receipt-02",
+      "model_output": {
+        "is_receipt": true,
+        "lines": [
+          {
+            "name": "Сир кисломолочний",
+            "quantity": 0.4,
+            "unit": "kg",
+            "category": "dairy",
+            "confidence": 0.95
+          },
+          {
+            "name": "Сметана 20%",
+            "quantity": 0.35,
+            "unit": "l",
+            "category": "dairy",
+            "confidence": 0.95
+          },
+          {
+            "name": "Картопля",
+            "quantity": 2.5,
+            "unit": "kg",
+            "category": "vegetables",
+            "confidence": 0.95
+          },
+          {
+            "name": "Цибуля",
+            "quantity": 1,
+            "unit": "kg",
+            "category": "vegetables",
+            "confidence": 0.95
+          },
+          {
+            "name": "Гречка",
+            "quantity": 1,
+            "unit": "pack",
+            "category": "grocery",
+            "confidence": 0.95
+          },
+          {
+            "name": "Знижка",
+            "quantity": 1,
+            "unit": "pcs",
+            "category": "discount",
+            "confidence": 0.95
+          }
+        ]
+      },
+      "expected_food": [
+        "Сир кисломолочний",
+        "Сметана 20%",
+        "Картопля",
+        "Цибуля",
+        "Гречка"
+      ]
+    },
+    {
+      "id": "receipt-03",
+      "model_output": {
+        "is_receipt": true,
+        "lines": [
+          {
+            "name": "Курча-гриль",
+            "quantity": 1,
+            "unit": "pcs",
+            "category": "meat",
+            "confidence": 0.95
+          },
+          {
+            "name": "Помідори",
+            "quantity": 0.8,
+            "unit": "kg",
+            "category": "vegetables",
+            "confidence": 0.95
+          },
+          {
+            "name": "Огірки",
+            "quantity": 0.6,
+            "unit": "kg",
+            "category": "vegetables",
+            "confidence": 0.95
+          },
+          {
+            "name": "Вода негазована",
+            "quantity": 1.5,
+            "unit": "l",
+            "category": "drinks",
+            "confidence": 0.95
+          }
+        ]
+      },
+      "expected_food": [
+        "Курча-гриль",
+        "Помідори",
+        "Огірки",
+        "Вода негазована"
+      ]
+    },
+    {
+      "id": "receipt-04",
+      "model_output": {
+        "is_receipt": true,
+        "lines": [
+          {
+            "name": "Масло вершкове",
+            "quantity": 1,
+            "unit": "pack",
+            "category": "dairy",
+            "confidence": 0.95
+          },
+          {
+            "name": "Батон",
+            "quantity": 1,
+            "unit": "pcs",
+            "category": "bakery",
+            "confidence": 0.95
+          },
+          {
+            "name": "Ковбаса варена",
+            "quantity": 0.5,
+            "unit": "kg",
+            "category": "meat",
+            "confidence": 0.8
+          },
+          {
+            "name": "Сік яблучний",
+            "quantity": 1,
+            "unit": "l",
+            "category": "drinks",
+            "confidence": 0.95
+          }
+        ]
+      },
+      "expected_food": [
+        "Масло вершкове",
+        "Батон",
+        "Ковбаса варена",
+        "Сік яблучний"
+      ]
+    },
+    {
+      "id": "receipt-05",
+      "model_output": {
+        "is_receipt": true,
+        "lines": [
+          {
+            "name": "Яблука",
+            "quantity": 1.4,
+            "unit": "kg",
+            "category": "fruit",
+            "confidence": 0.95
+          },
+          {
+            "name": "Груші",
+            "quantity": 0.7,
+            "unit": "kg",
+            "category": "fruit",
+            "confidence": 0.95
+          },
+          {
+            "name": "Мандарини",
+            "quantity": 1,
+            "unit": "kg",
+            "category": "fruit",
+            "confidence": 0.95
+          },
+          {
+            "name": "Шоколад чорний",
+            "quantity": 100,
+            "unit": "g",
+            "category": "sweets",
+            "confidence": 0.95
+          }
+        ]
+      },
+      "expected_food": [
+        "Яблука",
+        "Груші",
+        "Мандарини",
+        "Шоколад чорний"
+      ]
+    },
+    {
+      "id": "receipt-06",
+      "model_output": {
+        "is_receipt": true,
+        "lines": [
+          {
+            "name": "Макарони",
+            "quantity": 1,
+            "unit": "pack",
+            "category": "grocery",
+            "confidence": 0.95
+          },
+          {
+            "name": "Рис",
+            "quantity": 1,
+            "unit": "kg",
+            "category": "grocery",
+            "confidence": 0.95
+          },
+          {
+            "name": "Олія соняшникова",
+            "quantity": 0.85,
+            "unit": "l",
+            "category": "grocery",
+            "confidence": 0.95
+          },
+          {
+            "name": "Цукор",
+            "quantity": 1,
+            "unit": "kg",
+            "category": "grocery",
+            "confidence": 0.4
+          },
+          {
+            "name": "Сіль",
+            "quantity": 0,
+            "unit": "kg",
+            "category": "grocery",
+            "confidence": 0.9
+          }
+        ]
+      },
+      "expected_food": [
+        "Макарони",
+        "Рис",
+        "Олія соняшникова",
+        "Цукор",
+        "Сіль"
+      ]
+    },
+    {
+      "id": "receipt-07",
+      "model_output": {
+        "is_receipt": true,
+        "lines": [
+          {
+            "name": "Йогурт",
+            "quantity": 4,
+            "unit": "pcs",
+            "category": "dairy",
+            "confidence": 0.95
+          },
+          {
+            "name": "Кефір 1%",
+            "quantity": 0.9,
+            "unit": "l",
+            "category": "dairy",
+            "confidence": 0.95
+          },
+          {
+            "name": "Сир твердий",
+            "quantity": 0.3,
+            "unit": "kg",
+            "category": "dairy",
+            "confidence": 0.95
+          },
+          {
+            "name": "Мило рідке",
+            "quantity": 1,
+            "unit": "pcs",
+            "category": "household",
+            "confidence": 0.95
+          }
+        ]
+      },
+      "expected_food": [
+        "Йогурт",
+        "Кефір 1%",
+        "Сир твердий"
+      ]
+    },
+    {
+      "id": "receipt-08",
+      "model_output": {
+        "is_receipt": true,
+        "lines": [
+          {
+            "name": "Свинина охолоджена",
+            "quantity": 1.1,
+            "unit": "kg",
+            "category": "meat",
+            "confidence": 0.95
+          },
+          {
+            "name": "Морква",
+            "quantity": 1,
+            "unit": "kg",
+            "category": "vegetables",
+            "confidence": 0.95
+          },
+          {
+            "name": "Капуста",
+            "quantity": 1.8,
+            "unit": "kg",
+            "category": "vegetables",
+            "confidence": 0.95
+          },
+          {
+            "name": "Буряк",
+            "quantity": 0.9,
+            "unit": "kg",
+            "category": "vegetables",
+            "confidence": 0.95
+          }
+        ]
+      },
+      "expected_food": [
+        "Свинина охолоджена",
+        "Морква",
+        "Капуста",
+        "Буряк"
+      ]
+    },
+    {
+      "id": "receipt-09",
+      "model_output": {
+        "is_receipt": true,
+        "lines": [
+          {
+            "name": "Чай чорний",
+            "quantity": 1,
+            "unit": "pack",
+            "category": "drinks",
+            "confidence": 0.95
+          },
+          {
+            "name": "Печиво",
+            "quantity": 1,
+            "unit": "pack",
+            "category": "sweets",
+            "confidence": 0.95
+          },
+          {
+            "name": "Кава мелена",
+            "quantity": 250,
+            "unit": "g",
+            "category": "drinks",
+            "confidence": 0.95
+          }
+        ]
+      },
+      "expected_food": [
+        "Чай чорний",
+        "Печиво",
+        "Кава мелена",
+        "Мед"
+      ]
+    },
+    {
+      "id": "receipt-10",
+      "model_output": {
+        "is_receipt": true,
+        "lines": [
+          {
+            "name": "Лаваш",
+            "quantity": 2,
+            "unit": "pcs",
+            "category": "bakery",
+            "confidence": 0.95
+          },
+          {
+            "name": "Фарш курячий",
+            "quantity": 0.6,
+            "unit": "kg",
+            "category": "meat",
+            "confidence": 0.95
+          },
+          {
+            "name": "Зелень",
+            "quantity": 1,
+            "unit": "pack",
+            "category": "vegetables",
+            "confidence": 0.7
+          },
+          {
+            "name": "Лимон",
+            "quantity": 2,
+            "unit": "pcs",
+            "category": "fruit",
+            "confidence": 0.95
+          }
+        ]
+      },
+      "expected_food": [
+        "Лаваш",
+        "Фарш курячий",
+        "Зелень",
+        "Лимон"
+      ]
+    }
+  ]
+}

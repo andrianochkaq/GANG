@@ -4,7 +4,11 @@ from apps.fridges.services import create_fridge
 from apps.products.tests.factories import make_user
 from apps.receipts import tasks
 from apps.receipts.models import Receipt, ReceiptImageType, ReceiptStatus
-from apps.receipts.services.recognition import RecognitionUnavailableError
+from apps.receipts.services.recognition import (
+    UNREADABLE_MESSAGE,
+    ReceiptUnreadableError,
+    RecognitionUnavailableError,
+)
 
 pytestmark = pytest.mark.django_db
 
@@ -12,6 +16,7 @@ pytestmark = pytest.mark.django_db
 @pytest.fixture
 def receipt(settings, tmp_path):
     settings.MEDIA_ROOT = tmp_path
+    settings.AI_API_KEY = ""
     user = make_user("anna")
     fridge = create_fridge(user, "Дача")
     return Receipt.objects.create(
@@ -54,6 +59,22 @@ def test_parse_receipt_fails_while_recognition_is_not_connected(receipt):
     receipt.refresh_from_db()
     assert receipt.status == ReceiptStatus.FAILED
     assert receipt.error_message == tasks.RECOGNITION_UNAVAILABLE_MESSAGE
+    assert receipt.result is None
+
+
+def test_parse_receipt_fails_with_the_reason_of_an_unreadable_photo(
+    receipt, monkeypatch
+):
+    def read_lines(_):
+        raise ReceiptUnreadableError(UNREADABLE_MESSAGE)
+
+    monkeypatch.setattr(tasks, "read_receipt_lines", read_lines)
+
+    tasks.parse_receipt(str(receipt.pk))
+
+    receipt.refresh_from_db()
+    assert receipt.status == ReceiptStatus.FAILED
+    assert receipt.error_message == UNREADABLE_MESSAGE
     assert receipt.result is None
 
 
