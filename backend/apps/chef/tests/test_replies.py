@@ -218,8 +218,8 @@ def test_a_recipe_with_a_missing_item_and_a_taste_warning_is_kept(
     recipe = reply.recipes[0]
     assert recipe["missing_items"] == ["цукор"]
     assert recipe["taste_warning"] == "Без цукру млинці вийдуть прісними."
-    prompt = ask_model["calls"][0]["system_prompt"]
-    assert "Яйця" in prompt and "Борошно" in prompt and "цукор" not in prompt
+    data = ask_model["calls"][0]["system_prompt"].split("Дані (JSON):")[1]
+    assert "Яйця" in data and "Борошно" in data and "цукор" not in data
 
 
 def test_an_invalid_recipe_is_asked_again_once_then_shown_as_text(
