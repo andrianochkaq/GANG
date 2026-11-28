@@ -1,7 +1,12 @@
 from django.urls import path
 from rest_framework.routers import SimpleRouter
 
-from .views import BarcodeLookupView, FridgeItemViewSet
+from .views import (
+    BarcodeLookupView,
+    FridgeItemViewSet,
+    WriteOffUndoView,
+    WriteOffView,
+)
 
 router = SimpleRouter()
 router.register(
@@ -15,6 +20,16 @@ urlpatterns = [
         "products/barcodes/<str:barcode>/",
         BarcodeLookupView.as_view(),
         name="product-barcode",
+    ),
+    path(
+        "fridges/<uuid:fridge_id>/write-off/",
+        WriteOffView.as_view(),
+        name="write-off",
+    ),
+    path(
+        "fridges/<uuid:fridge_id>/write-off/<uuid:write_off_id>/undo/",
+        WriteOffUndoView.as_view(),
+        name="write-off-undo",
     ),
     *router.urls,
 ]

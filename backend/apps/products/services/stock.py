@@ -7,18 +7,30 @@ each other and the quantities add up. The rules:
 * a quantity is never zero or negative: an item that is used up is removed;
 * every change of quantity writes exactly one ``StockMovement``;
 * adding a product that is already in the fridge with the same unit and
-  expiry date raises its quantity instead of making a second item.
+  expiry date raises its quantity instead of making a second item;
+* a write-off takes several items out in one transaction and can be undone
+  for ``UNDO_WINDOW`` after it was made.
 """
 
 from dataclasses import dataclass
+from datetime import timedelta
 
 from django.db import transaction
+from django.utils import timezone
 
 from apps.fridges.models import Fridge
-from apps.products.models import Category, FridgeItem, StockMovement, StockReason
+from apps.products.models import (
+    Category,
+    FridgeItem,
+    StockMovement,
+    StockReason,
+    WriteOff,
+    WriteOffLine,
+)
 from apps.products.services.units import UnitConversionError, convert_quantity
 
 OTHER_CATEGORY_SLUG = "other"
+UNDO_WINDOW = timedelta(seconds=10)
 
 
 class QuantityBelowZeroError(Exception):
@@ -35,6 +47,29 @@ class CategoryRequiredError(Exception):
 
 class ItemNotFoundError(Exception):
     """The item is gone: someone removed it a moment ago."""
+
+
+class WriteOffLineError(Exception):
+    """One line of a write-off cannot be done, so nothing was written off.
+
+    ``position`` is the line's place in the request, ``cause`` the error it
+    ran into and ``item`` the fridge item of the line (empty when the item
+    does not exist).
+    """
+
+    def __init__(self, position, cause, item=None):
+        super().__init__(f"Line {position}: {cause}")
+        self.position = position
+        self.cause = cause
+        self.item = item
+
+
+class WriteOffAlreadyUndoneError(Exception):
+    """The write-off was undone before."""
+
+
+class WriteOffExpiredError(Exception):
+    """The time to undo the write-off has passed."""
 
 
 @dataclass(frozen=True)
@@ -162,6 +197,114 @@ def delete_item(item, user):
             locked_item, user, -locked_item.quantity, 0, StockReason.MANUAL
         )
         locked_item.delete()
+
+
+def write_off(fridge, user, lines, reason):
+    """Take several items out in one transaction: all of them or none.
+
+    Each line is a dict with ``item`` (an item id of this fridge),
+    ``amount`` and, optionally, ``unit``; units convert as in
+    ``consume_item``. The first line that cannot be done raises
+    ``WriteOffLineError`` and nothing at all is changed.
+
+    Returns the ``WriteOff``, which can be undone with
+    ``undo_write_off`` while ``UNDO_WINDOW`` lasts.
+    """
+    with transaction.atomic():
+        _lock_fridge(fridge)
+        record = WriteOff.objects.create(fridge=fridge, user=user, reason=reason)
+        for position, line in enumerate(lines):
+            _write_off_line(record, position, line)
+        return record
+
+
+def undo_write_off(record, user):
+    """Put back everything a write-off took out, within ``UNDO_WINDOW``.
+
+    Items that were used up come back with their old id, expiry and
+    category. Raises ``WriteOffAlreadyUndoneError`` or
+    ``WriteOffExpiredError`` and changes nothing. Returns the items as
+    they are now.
+    """
+    with transaction.atomic():
+        _lock_fridge(record.fridge)
+        locked_record = WriteOff.objects.select_for_update().get(pk=record.pk)
+        now = timezone.now()
+        if locked_record.undone_at is not None:
+            raise WriteOffAlreadyUndoneError
+        if now > locked_record.created_at + UNDO_WINDOW:
+            raise WriteOffExpiredError
+        restored_ids = []
+        # Last line first: a later line saw the item as the earlier one left it.
+        for line in locked_record.lines.order_by("-position"):
+            restored_ids.append(_restore_line(locked_record, line, user))
+        locked_record.undone_at = now
+        locked_record.save(update_fields=["undone_at"])
+        items_by_id = FridgeItem.objects.select_related("category").in_bulk(
+            restored_ids
+        )
+        unique_ids = dict.fromkeys(reversed(restored_ids))
+        return [items_by_id[item_id] for item_id in unique_ids]
+
+
+def _write_off_line(record, position, line):
+    item = FridgeItem.objects.filter(fridge=record.fridge, pk=line["item"]).first()
+    try:
+        if item is None:
+            raise ItemNotFoundError
+        quantity_before = item.quantity
+        remaining_item = consume_item(
+            item,
+            record.user,
+            line["amount"],
+            reason=record.reason,
+            unit=line.get("unit"),
+        )
+    except (ItemNotFoundError, QuantityBelowZeroError, UnitConversionError) as error:
+        raise WriteOffLineError(position, error, item) from error
+    quantity_after = 0 if remaining_item is None else remaining_item.quantity
+    return WriteOffLine.objects.create(
+        write_off=record,
+        position=position,
+        source_item_id=item.pk,
+        name=item.name,
+        catalog_product=item.catalog_product,
+        category=item.category,
+        unit=item.unit,
+        quantity_removed=quantity_before - quantity_after,
+        is_item_removed=remaining_item is None,
+        expires_at=item.expires_at,
+        opened_at=item.opened_at,
+        added_by=item.added_by,
+        item_created_at=item.created_at,
+    )
+
+
+def _restore_line(record, line, user):
+    item = (
+        FridgeItem.objects.select_for_update()
+        .filter(fridge=record.fridge, pk=line.source_item_id)
+        .first()
+    )
+    if item is None:
+        item = FridgeItem.objects.create(
+            id=line.source_item_id,
+            fridge=record.fridge,
+            name=line.name,
+            catalog_product=line.catalog_product,
+            category=line.category,
+            quantity=line.quantity_removed,
+            unit=line.unit,
+            expires_at=line.expires_at,
+            opened_at=line.opened_at,
+            added_by=line.added_by,
+            created_at=line.item_created_at,
+        )
+    else:
+        item.quantity += line.quantity_removed
+        item.save(update_fields=["quantity"])
+    _record_movement(item, user, line.quantity_removed, item.quantity, record.reason)
+    return item.pk
 
 
 def _lock_fridge(fridge):
