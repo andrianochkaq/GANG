@@ -1,6 +1,7 @@
+from django.urls import path
 from rest_framework.routers import SimpleRouter
 
-from .views import FridgeItemViewSet
+from .views import BarcodeLookupView, FridgeItemViewSet
 
 router = SimpleRouter()
 router.register(
@@ -9,4 +10,11 @@ router.register(
     basename="fridge-item",
 )
 
-urlpatterns = router.urls
+urlpatterns = [
+    path(
+        "products/barcodes/<str:barcode>/",
+        BarcodeLookupView.as_view(),
+        name="product-barcode",
+    ),
+    *router.urls,
+]
