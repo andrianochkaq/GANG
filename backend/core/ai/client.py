@@ -13,6 +13,9 @@ What the client does for every call:
   be checked per feature (the API key is never logged);
 - returns the model's answer as a JSON object, or raises ``AiError``.
 
+Two kinds of call exist: ``generate_json_from_image`` (receipts) and
+``generate_json_from_messages`` (a chat, the AI Chef).
+
 Prompts live in ``core/ai/prompts/<name>.md`` (see ``load_prompt``).
 """
 
@@ -38,6 +41,8 @@ DEFAULT_VISION_MODELS = {
     "openai": "gpt-4o-mini",
     "gemini": "gemini-2.0-flash",
 }
+DEFAULT_CHAT_MODELS = DEFAULT_VISION_MODELS
+CHAT_TEMPERATURE = 0.7
 
 OPENAI_URL = "https://api.openai.com/v1/chat/completions"
 GEMINI_URL = (
@@ -79,6 +84,7 @@ class AiUsage(NamedTuple):
 class _Provider(NamedTuple):
     image_types: frozenset
     build_request: object
+    build_chat_request: object
     parse_response: object
 
 
@@ -113,17 +119,44 @@ def generate_json_from_image(
     )
     payload = _post_with_retries(url, headers, body)
     text, usage = provider.parse_response(payload)
+    _log_usage(feature, user_id, provider_name, model, usage, images=1)
+    return _parse_json_object(text)
+
+
+def generate_json_from_messages(*, feature, system_prompt, messages, user_id=None):
+    """Continue a chat and return the model's JSON answer.
+
+    ``messages`` is a list of ``{"role": "user" | "assistant", "content": text}``
+    in the order they were said; the last one is the new message.
+    ``feature`` names the caller in the usage log (for example ``chef``).
+    """
+    if not is_ai_configured():
+        raise AiNotConfiguredError("Set AI_PROVIDER and AI_API_KEY.")
+    provider_name = settings.AI_PROVIDER
+    provider = PROVIDERS[provider_name]
+    default_model = DEFAULT_CHAT_MODELS[provider_name]
+    model = getattr(settings, "AI_CHAT_MODEL", "") or default_model
+    url, headers, body = provider.build_chat_request(
+        model, settings.AI_API_KEY, system_prompt, messages
+    )
+    payload = _post_with_retries(url, headers, body)
+    text, usage = provider.parse_response(payload)
+    _log_usage(feature, user_id, provider_name, model, usage, images=0)
+    return _parse_json_object(text)
+
+
+def _log_usage(feature, user_id, provider_name, model, usage, images):
     logger.info(
         "AI call: feature=%s user=%s provider=%s model=%s "
-        "prompt_tokens=%s completion_tokens=%s images=1",
+        "prompt_tokens=%s completion_tokens=%s images=%s",
         feature,
         user_id,
         provider_name,
         model,
         usage.prompt_tokens,
         usage.completion_tokens,
+        images,
     )
-    return _parse_json_object(text)
 
 
 def _post_with_retries(url, headers, body):
@@ -199,6 +232,16 @@ def _build_openai_request(model, api_key, prompt, image_bytes, content_type):
     return OPENAI_URL, {"Authorization": f"Bearer {api_key}"}, body
 
 
+def _build_openai_chat_request(model, api_key, system_prompt, messages):
+    body = {
+        "model": model,
+        "temperature": CHAT_TEMPERATURE,
+        "response_format": {"type": "json_object"},
+        "messages": [{"role": "system", "content": system_prompt}, *messages],
+    }
+    return OPENAI_URL, {"Authorization": f"Bearer {api_key}"}, body
+
+
 def _parse_openai_response(payload):
     try:
         text = payload["choices"][0]["message"]["content"]
@@ -237,6 +280,22 @@ def _build_gemini_request(model, api_key, prompt, image_bytes, content_type):
     return GEMINI_URL.format(model=model), {"x-goog-api-key": api_key}, body
 
 
+def _build_gemini_chat_request(model, api_key, system_prompt, messages):
+    roles = {"user": "user", "assistant": "model"}
+    body = {
+        "system_instruction": {"parts": [{"text": system_prompt}]},
+        "contents": [
+            {"role": roles[message["role"]], "parts": [{"text": message["content"]}]}
+            for message in messages
+        ],
+        "generationConfig": {
+            "temperature": CHAT_TEMPERATURE,
+            "responseMimeType": "application/json",
+        },
+    }
+    return GEMINI_URL.format(model=model), {"x-goog-api-key": api_key}, body
+
+
 def _parse_gemini_response(payload):
     try:
         parts = payload["candidates"][0]["content"]["parts"]
@@ -256,11 +315,13 @@ PROVIDERS = {
     "openai": _Provider(
         image_types=frozenset({"image/jpeg", "image/png"}),
         build_request=_build_openai_request,
+        build_chat_request=_build_openai_chat_request,
         parse_response=_parse_openai_response,
     ),
     "gemini": _Provider(
         image_types=frozenset({"image/jpeg", "image/png", "image/heic"}),
         build_request=_build_gemini_request,
+        build_chat_request=_build_gemini_chat_request,
         parse_response=_parse_gemini_response,
     ),
 }
