@@ -218,7 +218,7 @@ def test_every_person_has_their_own_profile(user):
     response = client_for(other).get(PROFILE_URL)
 
     assert response.data["goal"] == "maintain"
-    assert UserProfile.objects.count() == 1
+    assert UserProfile.objects.count() == 2
 
 
 def test_profile_cannot_be_replaced_with_put(user):
