@@ -291,3 +291,89 @@ class StockMovement(models.Model):
 
     def __str__(self):
         return f"{self.item_name}: {self.delta}"
+
+
+class WriteOff(models.Model):
+    """One write-off request: several items taken out together.
+
+    It is kept for a short time so that the whole request can be undone
+    (see ``services/stock.py``). ``undone_at`` is set once it was undone.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    fridge = models.ForeignKey(
+        "fridges.Fridge",
+        on_delete=models.CASCADE,
+        related_name="write_offs",
+    )
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    reason = models.CharField(max_length=8, choices=StockReason.choices)
+    created_at = models.DateTimeField(default=timezone.now)
+    undone_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self):
+        return f"{self.reason} {self.created_at:%Y-%m-%d %H:%M:%S}"
+
+
+class WriteOffLine(models.Model):
+    """What one write-off took out of one item.
+
+    The item may be gone by now (used up), so the line keeps a copy of
+    everything needed to bring it back with the same id.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    write_off = models.ForeignKey(
+        WriteOff,
+        on_delete=models.CASCADE,
+        related_name="lines",
+    )
+    position = models.PositiveSmallIntegerField()
+    source_item_id = models.UUIDField()
+    name = models.CharField(max_length=120)
+    catalog_product = models.ForeignKey(
+        CatalogProduct,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    category = models.ForeignKey(
+        Category,
+        on_delete=models.PROTECT,
+        related_name="+",
+    )
+    unit = models.CharField(max_length=4, choices=ProductUnit.choices)
+    quantity_removed = models.DecimalField(max_digits=12, decimal_places=3)
+    is_item_removed = models.BooleanField(default=False)
+    expires_at = models.DateField(null=True, blank=True)
+    opened_at = models.DateField(null=True, blank=True)
+    added_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    item_created_at = models.DateTimeField()
+
+    class Meta:
+        ordering = ["position"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["write_off", "position"],
+                name="products_writeoffline_unique_position",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.name}: {self.quantity_removed}"

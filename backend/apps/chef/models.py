@@ -70,3 +70,48 @@ class ChefMessage(models.Model):
 
     def __str__(self):
         return f"{self.role}: {self.text[:40]}"
+
+
+class ChefRecipeView(models.Model):
+    """A recipe from a Chef answer that the user opened.
+
+    Opening it starts a 24 hour window in which the app asks «Ви це
+    приготували?». ``answered_at`` stays empty until the user answers;
+    ``is_cooked`` is the answer. The recipe itself is the ``recipe_index``-th
+    entry of the message's ``recipes``.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="chef_recipe_views",
+    )
+    message = models.ForeignKey(
+        ChefMessage,
+        on_delete=models.CASCADE,
+        related_name="recipe_views",
+    )
+    recipe_index = models.PositiveSmallIntegerField()
+    title = models.CharField(max_length=120)
+    viewed_at = models.DateTimeField(default=timezone.now)
+    is_cooked = models.BooleanField(null=True, blank=True)
+    answered_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-viewed_at", "-id"]
+        indexes = [
+            models.Index(
+                fields=["user", "-viewed_at"],
+                name="chef_recipe_view_user_recent",
+            ),
+        ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "message", "recipe_index"],
+                name="chef_recipe_view_unique_recipe",
+            ),
+        ]
+
+    def __str__(self):
+        return self.title

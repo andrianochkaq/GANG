@@ -1,6 +1,7 @@
 """The products API: fridge items, and the barcode lookup.
 
 Fridge items: list, add, change, remove, consume, suggest, use first.
+Write-off: several items out in one request, and its undo (10 seconds).
 They live under ``/api/fridges/<fridge_id>/items/`` and are open to
 the active members of that fridge only; anybody else gets 404
 (``IsFridgeMember``). The rules are in ``services/stock.py``; suggestions
@@ -27,7 +28,7 @@ from apps.accounts.views.responses import (
 from apps.fridges.models import Fridge
 from apps.fridges.permissions import IsFridgeMember
 
-from .models import FridgeItem, ProductUnit
+from .models import FridgeItem, ProductUnit, WriteOff
 from .pagination import FridgeItemCursorPagination
 from .serializers import (
     BarcodeProductSerializer,
@@ -42,18 +43,26 @@ from .serializers import (
     ProductSuggestionQuerySerializer,
     ProductSuggestionSerializer,
     UseFirstListSerializer,
+    WriteOffCreateSerializer,
+    WriteOffSerializer,
+    WriteOffUndoResponseSerializer,
 )
 from .services.barcode import InvalidBarcodeError, look_up_barcode
 from .services.stock import (
     CategoryRequiredError,
     ItemNotFoundError,
     QuantityBelowZeroError,
+    WriteOffAlreadyUndoneError,
+    WriteOffExpiredError,
+    WriteOffLineError,
     add_item,
     add_items,
     consume_item,
     delete_item,
     filter_items,
+    undo_write_off,
     update_item,
+    write_off,
 )
 from .services.suggestions import suggest_products
 from .services.units import UnitConversionError
@@ -244,6 +253,80 @@ class FridgeItemViewSet(GenericViewSet):
         return Response({"removed": remaining_item is None, "item": item_data})
 
 
+class WriteOffView(APIView):
+    """``POST /api/fridges/<fridge_id>/write-off/``: take several items out."""
+
+    permission_classes = [IsFridgeMember]
+
+    @extend_schema(
+        request=WriteOffCreateSerializer,
+        responses={
+            201: WriteOffSerializer,
+            400: ApiErrorSerializer,
+            404: ApiErrorSerializer,
+        },
+        summary="Take several items out at once: all of them or none; undo for 10 s",
+    )
+    def post(self, request, fridge_id):
+        serializer = WriteOffCreateSerializer(data=request.data)
+        if not serializer.is_valid():
+            return _build_bulk_validation_error_response(serializer)
+        lines = [dict(line) for line in serializer.validated_data["items"]]
+        try:
+            record = write_off(
+                _get_fridge(fridge_id),
+                request.user,
+                lines,
+                serializer.validated_data["reason"],
+            )
+        except WriteOffLineError as error:
+            return _build_write_off_line_error_response(error)
+        return Response(WriteOffSerializer(record).data, status=status.HTTP_201_CREATED)
+
+
+class WriteOffUndoView(APIView):
+    """``POST /api/fridges/<fridge_id>/write-off/<id>/undo/``: put it back."""
+
+    permission_classes = [IsFridgeMember]
+
+    @extend_schema(
+        request=None,
+        responses={
+            200: WriteOffUndoResponseSerializer,
+            400: ApiErrorSerializer,
+            404: ApiErrorSerializer,
+        },
+        summary="Undo a write-off within 10 seconds; only the person who made it",
+    )
+    def post(self, request, fridge_id, write_off_id):
+        record = (
+            WriteOff.objects.select_related("fridge")
+            .filter(pk=write_off_id, fridge_id=fridge_id, user=request.user)
+            .first()
+        )
+        if record is None:
+            return build_error_response(
+                "write_off_not_found",
+                "Списання не знайдено.",
+                status.HTTP_404_NOT_FOUND,
+            )
+        try:
+            items = undo_write_off(record, request.user)
+        except WriteOffAlreadyUndoneError:
+            return build_error_response(
+                "write_off_already_undone",
+                "Це списання вже скасовано.",
+                status.HTTP_400_BAD_REQUEST,
+            )
+        except WriteOffExpiredError:
+            return build_error_response(
+                "write_off_undo_expired",
+                "Скасувати списання можна лише протягом 10 секунд.",
+                status.HTTP_400_BAD_REQUEST,
+            )
+        return Response({"items": FridgeItemSerializer(items, many=True).data})
+
+
 class BarcodeLookupView(APIView):
     """``GET /api/products/barcodes/<code>/``: find a product by its EAN."""
 
@@ -318,6 +401,19 @@ def _build_bulk_validation_error_response(serializer):
         status.HTTP_400_BAD_REQUEST,
     )
     response.data["fields"] = flatten_error_details(serializer.errors)
+    return response
+
+
+def _build_write_off_line_error_response(error):
+    """Name the line that failed, like ``items.2``, and say why."""
+    cause = error.cause
+    if isinstance(cause, QuantityBelowZeroError):
+        response = _build_quantity_negative_response(error.item, cause.available)
+    elif isinstance(cause, UnitConversionError):
+        response = _build_unit_conversion_response(cause)
+    else:
+        response = _build_item_not_found_response()
+    response.data["fields"] = {f"items.{error.position}": [response.data["detail"]]}
     return response
 
 

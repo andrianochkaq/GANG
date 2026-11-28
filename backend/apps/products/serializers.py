@@ -4,13 +4,27 @@ from decimal import Decimal
 
 from rest_framework import serializers
 
-from .models import CatalogProduct, Category, FridgeItem, ProductUnit, StockReason
+from .models import (
+    CatalogProduct,
+    Category,
+    FridgeItem,
+    ProductUnit,
+    StockReason,
+    WriteOff,
+    WriteOffLine,
+)
 from .services.barcode import SOURCE_CATALOG, SOURCE_OPEN_FOOD_FACTS
+from .services.stock import UNDO_WINDOW
 from .services.suggestions import SuggestionSource
 
 NAME_MAX_LENGTH = 120
 MIN_QUANTITY = Decimal("0.001")
 MAX_BULK_ITEMS = 100
+WRITE_OFF_REASONS = [
+    (StockReason.RECIPE.value, StockReason.RECIPE.label),
+    (StockReason.CALORIES.value, StockReason.CALORIES.label),
+    (StockReason.MANUAL.value, StockReason.MANUAL.label),
+]
 
 
 def _build_quantity_field():
@@ -189,6 +203,63 @@ class ProductSuggestionSerializer(serializers.Serializer):
 
 class ProductSuggestionListSerializer(serializers.Serializer):
     suggestions = ProductSuggestionSerializer(many=True)
+
+
+class WriteOffLineCreateSerializer(serializers.Serializer):
+    """How much to take out of one item, in any unit that converts to its own."""
+
+    item = serializers.UUIDField()
+    amount = _build_quantity_field()
+    unit = serializers.ChoiceField(choices=ProductUnit.choices, required=False)
+
+
+class WriteOffCreateSerializer(serializers.Serializer):
+    """Several items to take out together, and why."""
+
+    reason = serializers.ChoiceField(choices=WRITE_OFF_REASONS)
+    items = WriteOffLineCreateSerializer(
+        many=True,
+        allow_empty=False,
+        max_length=MAX_BULK_ITEMS,
+    )
+
+
+class WriteOffLineSerializer(serializers.ModelSerializer):
+    """What was taken out of one item, in the item's own unit."""
+
+    item = serializers.UUIDField(source="source_item_id", read_only=True)
+    quantity = serializers.DecimalField(
+        source="quantity_removed",
+        max_digits=12,
+        decimal_places=3,
+        read_only=True,
+    )
+
+    class Meta:
+        model = WriteOffLine
+        fields = ["item", "name", "quantity", "unit", "is_item_removed"]
+        read_only_fields = fields
+
+
+class WriteOffSerializer(serializers.ModelSerializer):
+    """A write-off; it can be undone until ``undo_until``."""
+
+    lines = WriteOffLineSerializer(many=True, read_only=True)
+    undo_until = serializers.SerializerMethodField()
+
+    class Meta:
+        model = WriteOff
+        fields = ["id", "reason", "created_at", "undo_until", "lines"]
+        read_only_fields = fields
+
+    def get_undo_until(self, write_off):
+        return write_off.created_at + UNDO_WINDOW
+
+
+class WriteOffUndoResponseSerializer(serializers.Serializer):
+    """The items as they are after the undo."""
+
+    items = FridgeItemSerializer(many=True)
 
 
 class BarcodeAttributionSerializer(serializers.Serializer):
