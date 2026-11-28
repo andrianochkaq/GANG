@@ -1,10 +1,15 @@
-"""Accounts models: the custom user.
+"""Accounts models: the custom user and the nutrition profile.
 
 A person signs in with an email, a phone number or a Telegram account, so
 none of the three is required on its own. Every user needs at least one
 of them, and a database constraint enforces that.
+
+The profile holds the body measurements and the water and calorie
+settings. Turning water or calories off only hides the feature: the
+goals stay, and so does everything the person logged.
 """
 
+import datetime
 import uuid
 
 from django.contrib.auth.models import (
@@ -49,6 +54,31 @@ class ThemeColor(models.TextChoices):
     CHERRY = "cherry", "Вишня"
     SAKURA = "sakura", "Сакура"
     FOG = "fog", "Туман"
+
+
+class ActivityLevel(models.TextChoices):
+    """How active a person is on a normal week, for the calorie formula."""
+
+    SEDENTARY = "sedentary", "Сидячий спосіб життя"
+    LIGHT = "light", "Легка активність"
+    MODERATE = "moderate", "Помірна активність"
+    ACTIVE = "active", "Висока активність"
+    VERY_ACTIVE = "very_active", "Дуже висока активність"
+
+
+class WeightGoal(models.TextChoices):
+    """What the person wants to do with their weight."""
+
+    LOSE = "lose", "Схуднути"
+    MAINTAIN = "maintain", "Підтримувати вагу"
+    GAIN = "gain", "Набрати вагу"
+
+
+class GoalMode(models.TextChoices):
+    """Whether the goals are typed in or worked out from the profile."""
+
+    MANUAL = "manual", "Вручну"
+    AUTOMATIC = "automatic", "Автоматично"
 
 
 class CodePurpose(models.TextChoices):
@@ -192,6 +222,64 @@ class User(AbstractBaseUser, PermissionsMixin):
         email = (self.email or "").strip()
         self.email = UserManager.normalize_email(email) or None
         self.phone = (self.phone or "").strip() or None
+
+
+class UserProfile(models.Model):
+    """Body measurements and the water and calorie settings of one user.
+
+    A profile is made the first time it is read. The sex for the calorie
+    formula is the user's ``gender``. Water and calories can be turned
+    off; their goals are kept, so turning them on again restores them.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE,
+        related_name="profile",
+    )
+    weight_kg = models.DecimalField(
+        max_digits=4,
+        decimal_places=1,
+        null=True,
+        blank=True,
+    )
+    height_cm = models.PositiveSmallIntegerField(null=True, blank=True)
+    birth_year = models.PositiveSmallIntegerField(null=True, blank=True)
+    activity_level = models.CharField(
+        max_length=11,
+        choices=ActivityLevel.choices,
+        null=True,
+        blank=True,
+    )
+    goal = models.CharField(
+        max_length=8,
+        choices=WeightGoal.choices,
+        default=WeightGoal.MAINTAIN,
+    )
+    is_water_enabled = models.BooleanField(default=False)
+    water_goal_ml = models.PositiveSmallIntegerField(default=2000)
+    water_mode = models.CharField(
+        max_length=9,
+        choices=GoalMode.choices,
+        default=GoalMode.MANUAL,
+    )
+    water_active_from = models.TimeField(default=datetime.time(8, 0))
+    water_active_until = models.TimeField(default=datetime.time(22, 0))
+    has_water_in_header = models.BooleanField(default=False)
+    is_calories_enabled = models.BooleanField(default=False)
+    calories_mode = models.CharField(
+        max_length=9,
+        choices=GoalMode.choices,
+        default=GoalMode.MANUAL,
+    )
+    kcal_goal = models.PositiveSmallIntegerField(null=True, blank=True)
+    protein_goal_g = models.PositiveSmallIntegerField(null=True, blank=True)
+    fat_goal_g = models.PositiveSmallIntegerField(null=True, blank=True)
+    carbs_goal_g = models.PositiveSmallIntegerField(null=True, blank=True)
+
+    def __str__(self):
+        return f"Profile of {self.user}"
 
 
 class OneTimeCode(models.Model):

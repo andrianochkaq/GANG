@@ -1,11 +1,14 @@
 """Serializers of the accounts API."""
 
+from decimal import Decimal
+
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.utils import timezone
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
-from apps.accounts.models import User
+from apps.accounts.models import User, UserProfile
 from apps.accounts.services.codes import CODE_LENGTH
 from apps.accounts.validators import normalize_phone_number
 
@@ -146,6 +149,70 @@ class CurrentUserSerializer(serializers.ModelSerializer):
     @extend_schema_field(serializers.BooleanField())
     def get_is_telegram_linked(self, user):
         return user.telegram_id is not None
+
+
+MIN_BIRTH_YEAR = 1900
+
+
+class ProfileSerializer(serializers.ModelSerializer):
+    """Body measurements and the water and calorie settings.
+
+    ``gender`` is read-only here: it changes in ``/api/me/`` and is the
+    sex of the calorie formula. Measurements and calorie goals may be
+    cleared with ``null``. Water or calories turned off keep their goals.
+    """
+
+    gender = serializers.CharField(source="user.gender", read_only=True)
+
+    class Meta:
+        model = UserProfile
+        fields = [
+            "gender",
+            "weight_kg",
+            "height_cm",
+            "birth_year",
+            "activity_level",
+            "goal",
+            "is_water_enabled",
+            "water_goal_ml",
+            "water_mode",
+            "water_active_from",
+            "water_active_until",
+            "has_water_in_header",
+            "is_calories_enabled",
+            "calories_mode",
+            "kcal_goal",
+            "protein_goal_g",
+            "fat_goal_g",
+            "carbs_goal_g",
+        ]
+        extra_kwargs = {
+            "weight_kg": {"min_value": Decimal("20"), "max_value": Decimal("500")},
+            "height_cm": {"min_value": 50, "max_value": 260},
+            "water_goal_ml": {"min_value": 500, "max_value": 10000},
+            "water_active_from": {"format": "%H:%M"},
+            "water_active_until": {"format": "%H:%M"},
+            "kcal_goal": {"min_value": 500, "max_value": 10000},
+            "protein_goal_g": {"min_value": 0, "max_value": 1000},
+            "fat_goal_g": {"min_value": 0, "max_value": 1000},
+            "carbs_goal_g": {"min_value": 0, "max_value": 1000},
+        }
+
+    def validate_birth_year(self, value):
+        if value is None:
+            return value
+        if not MIN_BIRTH_YEAR <= value <= timezone.localdate().year:
+            raise serializers.ValidationError("Вкажіть правильний рік народження.")
+        return value
+
+    def validate(self, attrs):
+        active_from = attrs.get("water_active_from", self.instance.water_active_from)
+        active_until = attrs.get("water_active_until", self.instance.water_active_until)
+        if active_from >= active_until:
+            raise serializers.ValidationError(
+                {"water_active_until": ["Кінець має бути пізніше за початок."]}
+            )
+        return attrs
 
 
 class PasswordForgotSerializer(EmailCodeRequestSerializer):
