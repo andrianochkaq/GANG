@@ -45,6 +45,13 @@ class ProductUnit(models.TextChoices):
     PACK = "pack", "уп"
 
 
+class MeasureUnit(models.TextChoices):
+    """Kitchen spoons a verified conversion is given in."""
+
+    TEASPOON = "tsp", "чайна ложка"
+    TABLESPOON = "tbsp", "столова ложка"
+
+
 class Category(models.Model):
     """A group of catalog products, for example dairy or vegetables."""
 
@@ -135,6 +142,43 @@ class CatalogProduct(models.Model):
             raise ValidationError(
                 {"grams_per_piece": "Для штучного продукту вкажіть вагу штуки."}
             )
+
+
+class MeasurementConversion(models.Model):
+    """What one spoon of a catalog product weighs, from a reference table.
+
+    A row exists only for a verified value; ``source`` names the table it
+    came from. Nothing here is estimated or generated (see
+    ``chef/services/hints.py``, which shows a hint only for products that
+    have a row).
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    catalog_product = models.ForeignKey(
+        CatalogProduct,
+        on_delete=models.CASCADE,
+        related_name="measurement_conversions",
+    )
+    name_genitive = models.CharField(max_length=60)
+    measure = models.CharField(max_length=4, choices=MeasureUnit.choices)
+    grams_per_measure = models.DecimalField(
+        max_digits=5,
+        decimal_places=1,
+        validators=[MinValueValidator(Decimal("0.1"))],
+    )
+    source = models.CharField(max_length=120)
+
+    class Meta:
+        ordering = ["catalog_product__name", "measure"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["catalog_product", "measure"],
+                name="measurement_conversion_unique_measure",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.catalog_product}: {self.grams_per_measure} г / {self.measure}"
 
 
 class StockReason(models.TextChoices):

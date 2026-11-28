@@ -3,7 +3,7 @@
 from django.contrib import admin
 from django.db.models import Count
 
-from .models import CatalogProduct, Category
+from .models import CatalogProduct, Category, MeasurementConversion
 
 
 @admin.register(Category)
@@ -33,3 +33,11 @@ class CatalogProductAdmin(admin.ModelAdmin):
     list_select_related = ("category",)
     ordering = ("name",)
     search_fields = ("name", "aliases")
+
+
+@admin.register(MeasurementConversion)
+class MeasurementConversionAdmin(admin.ModelAdmin):
+    list_display = ("catalog_product", "measure", "grams_per_measure", "source")
+    list_filter = ("measure",)
+    list_select_related = ("catalog_product",)
+    search_fields = ("catalog_product__name", "name_genitive")
