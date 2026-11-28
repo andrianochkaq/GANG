@@ -84,7 +84,9 @@ describe('AppShell', () => {
     const router = await renderLoggedInAt(path === '/' ? '/profile' : '/');
     fireEvent.click(within(getNavs()[1]).getByRole('link', { name: label }));
 
-    expect(await screen.findByRole('heading', { level: 1, name: label })).toBeTruthy();
+    // Home greets the user; the other tabs are titled by their name.
+    const title = path === '/' ? /^Добр/ : label;
+    expect(await screen.findByRole('heading', { level: 1, name: title })).toBeTruthy();
     expect(router.getPathname()).toBe(path);
     const active = within(getNavs()[1]).getByRole('link', { name: label });
     expect(active.getAttribute('aria-current')).toBe('page');

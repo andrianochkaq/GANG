@@ -122,8 +122,8 @@ describe('FridgeSwitcher', () => {
     expect(select).toHaveBeenCalledWith(DACHA.id);
     expect(screen.queryByRole('dialog')).toBeNull();
     await waitFor(() => expect(getSidebarCardName()).toBe('На дачі'));
-    // The sidebar card and the one on the home placeholder.
-    expect(screen.getAllByText('2 учасники · змінити')).toHaveLength(2);
+    // The home screen shows the new fridge too (FC-406).
+    expect(screen.getByRole('link', { name: 'На дачі · 2 учасники' })).toBeTruthy();
   });
 
   it('keeps the choice for the next visit (the backend remembers it)', async () => {

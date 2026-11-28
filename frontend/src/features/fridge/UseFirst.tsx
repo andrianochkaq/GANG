@@ -42,7 +42,7 @@ export default function UseFirst() {
           return (
             <li key={item.id} className="fc-usefirst__row">
               <span className="fc-usefirst__name">
-                {item.name} · {quantityText(t, item)}
+                {item.name} · <span className="fc-nowrap">{quantityText(t, item)}</span>
               </span>
               {expiry ? (
                 <span className={`fc-badge fc-badge--${expiry.level}`}>

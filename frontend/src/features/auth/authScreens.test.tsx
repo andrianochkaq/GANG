@@ -44,7 +44,7 @@ describe('auth screens', () => {
     // A login before the reload leaves the refresh cookie (here: the mock flag).
     await createMockAuthApi(0).loginEmail('marta@example.com', 'freecook26');
     renderAppAt('/');
-    expect(await screen.findByRole('heading', { name: 'Холодильник' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: /^Добр/ })).toBeTruthy();
     expect(useAuthStore.getState().status).toBe('authenticated');
   });
 
@@ -52,7 +52,7 @@ describe('auth screens', () => {
     // The browser's back button after a login lands on /login again.
     await createMockAuthApi(0).loginEmail('marta@example.com', 'freecook26');
     const router = renderAppAt('/login');
-    expect(await screen.findByRole('heading', { name: 'Холодильник' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: /^Добр/ })).toBeTruthy();
     expect(router.getPathname()).toBe('/');
   });
 
@@ -76,7 +76,7 @@ describe('auth screens', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Увійти' }));
 
     await waitFor(() => expect(router.getPathname()).toBe('/'));
-    expect(await screen.findByRole('heading', { name: 'Холодильник' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: /^Добр/ })).toBeTruthy();
   });
 
   it('registers by email and confirms the code', async () => {

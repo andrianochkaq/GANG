@@ -11,6 +11,8 @@ export const PROFILE_PATH = '/api/me/';
 // the default theme instead of breaking the whole app.
 const profileSchema = z.object({
   id: z.string().optional(),
+  name: z.string().nullable().optional(),
+  nickname: z.string().nullable().optional(),
   theme_color: z
     .string()
     .transform((value): ThemeId => (isThemeId(value) ? value : DEFAULT_THEME_ID)),
@@ -26,6 +28,12 @@ export function toProfile(data: unknown): Profile {
   };
   if (parsed.id !== undefined) {
     profile.id = parsed.id;
+  }
+  if (parsed.name) {
+    profile.name = parsed.name;
+  }
+  if (parsed.nickname) {
+    profile.nickname = parsed.nickname;
   }
   if (parsed.calories_enabled !== undefined) {
     profile.caloriesEnabled = parsed.calories_enabled;

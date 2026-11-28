@@ -205,7 +205,7 @@ describe('Use First', () => {
     ]);
   });
 
-  it('home shows the three most urgent and «Усі» opens the fridge tab', async () => {
+  it('home shows the two most urgent and «Усі» opens the fridge tab', async () => {
     const router = await openAt('/');
     const heading = await screen.findByRole('heading', { name: 'Використайте першими' });
     const block = heading.closest('section') as HTMLElement;
@@ -213,11 +213,7 @@ describe('Use First', () => {
       within(block)
         .getAllByRole('listitem')
         .map((row) => row.textContent),
-    ).toEqual([
-      'Молоко · 1 лВжити: прострочено',
-      'Йогурт грецький · 400 гВжити: до завтра',
-      'Шпинат · 50 гВжити: 3 дні',
-    ]);
+    ).toEqual(['Молоко · 1 лВжити: прострочено', 'Йогурт грецький · 400 гВжити: до завтра']);
 
     fireEvent.click(within(block).getByRole('link', { name: /Усі продукти/ }));
     await waitFor(() => expect(router.getPathname()).toBe('/fridge'));

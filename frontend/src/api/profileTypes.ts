@@ -4,6 +4,9 @@ import type { ThemeId } from '../theme/themes';
 export type Profile = {
   // The user id; marks what this person added in a shared fridge.
   id?: string;
+  // How the home screen greets the user; both may be empty.
+  name?: string;
+  nickname?: string;
   themeColor: ThemeId;
   isOnboardingDone: boolean;
   // USER_PROFILE.calories_enabled (architecture.md). /api/me/ does not send
