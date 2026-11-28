@@ -15,9 +15,34 @@ pytestmark = pytest.mark.django_db
 
 GOOD_RECIPE = {
     "title": "Омлет",
+    "servings": 1,
     "minutes": 10,
-    "ingredients": [{"name": "яйця", "quantity": 3, "unit": "шт"}],
+    "ingredients": [{"name": "яйця", "quantity": 3, "unit": "шт", "in_fridge": True}],
     "steps": ["Збий яйця."],
+    "missing_items": [],
+    "taste_warning": None,
+    "kcal": 280,
+    "protein_g": 19,
+    "fat_g": 21,
+    "carbs_g": 2,
+}
+PANCAKES = {
+    "title": "Млинці",
+    "servings": 2,
+    "minutes": 25,
+    "ingredients": [
+        {"name": "яйця", "quantity": 2, "unit": "шт", "in_fridge": True},
+        {"name": "молоко", "quantity": 300, "unit": "мл", "in_fridge": True},
+        {"name": "борошно", "quantity": 150, "unit": "г", "in_fridge": True},
+        {"name": "цукор", "quantity": 20, "unit": "г", "in_fridge": False},
+    ],
+    "steps": ["Змішай усе.", "Смаж по 2 хвилини з кожного боку."],
+    "missing_items": ["цукор"],
+    "taste_warning": "Без цукру млинці вийдуть прісними.",
+    "kcal": 320,
+    "protein_g": 12,
+    "fat_g": 9.5,
+    "carbs_g": 45,
 }
 
 
@@ -76,7 +101,7 @@ def test_build_chef_reply_asks_again_after_a_non_json_answer(conversation, ask_m
 
 
 def test_build_chef_reply_falls_back_to_plain_text(conversation, ask_model):
-    bad_recipe = {"title": "", "ingredients": [], "steps": []}
+    bad_recipe = {**GOOD_RECIPE, "title": ""}
     answer = {"text": "Ось ідея.", "recipes": [bad_recipe]}
     ask_model["answers"] = [answer, answer]
 
@@ -155,6 +180,7 @@ def test_the_model_gets_the_history_without_the_leading_greeting(
         {"text": "ok", "recipes": [GOOD_RECIPE] * 4},
         {"text": "ok", "recipes": ["soup"]},
         {"text": "ok", "recipes": [{**GOOD_RECIPE, "steps": "no"}]},
+        {"text": "ok", "recipes": [{"title": "Омлет", "steps": ["a"]}]},
         {"text": "ok", "recipes": [{**GOOD_RECIPE, "minutes": "ten"}]},
         {"text": "ok", "recipes": [{**GOOD_RECIPE, "minutes": True}]},
         {"text": "ok", "recipes": [{**GOOD_RECIPE, "ingredients": [{"name": ""}]}]},
@@ -176,3 +202,45 @@ def test_read_chef_reply_keeps_only_the_known_recipe_fields():
     reply = read_chef_reply({"text": "ok", "recipes": [recipe]})
 
     assert reply.recipes == [GOOD_RECIPE]
+
+
+def test_a_recipe_with_a_missing_item_and_a_taste_warning_is_kept(
+    conversation, ask_model
+):
+    dairy = make_category("dairy", "Молочне")
+    make_item(conversation.fridge, dairy, name="Яйця", quantity="6", unit="pcs")
+    make_item(conversation.fridge, dairy, name="Молоко", quantity="1", unit="l")
+    make_item(conversation.fridge, dairy, name="Борошно", quantity="1", unit="kg")
+    ask_model["answers"] = [{"text": "Є ідея.", "recipes": [PANCAKES]}]
+
+    reply = build_chef_reply(conversation, [], "Що приготувати?")
+
+    recipe = reply.recipes[0]
+    assert recipe["missing_items"] == ["цукор"]
+    assert recipe["taste_warning"] == "Без цукру млинці вийдуть прісними."
+    data = ask_model["calls"][0]["system_prompt"].split("Дані (JSON):")[1]
+    assert "Яйця" in data and "Борошно" in data and "цукор" not in data
+
+
+def test_an_invalid_recipe_is_asked_again_once_then_shown_as_text(
+    conversation, ask_model
+):
+    broken = {"text": "Ось млинці.", "recipes": [{**PANCAKES, "servings": 0}]}
+    ask_model["answers"] = [broken, broken]
+
+    reply = build_chef_reply(conversation, [], "Що приготувати?")
+
+    assert reply.text == "Ось млинці."
+    assert reply.recipes == []
+    assert len(ask_model["calls"]) == 2
+
+
+def test_the_model_gets_the_name_and_the_gender_of_the_user(conversation, ask_model):
+    conversation.user.name = "Анна"
+    conversation.user.gender = "female"
+    ask_model["answers"] = [{"text": "Ок"}]
+
+    build_chef_reply(conversation, [], "Привіт")
+
+    prompt = ask_model["calls"][0]["system_prompt"]
+    assert '"user": {"name": "Анна", "gender": "female"}' in prompt

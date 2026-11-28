@@ -5,7 +5,7 @@ that fridge's food in mind. Every conversation starts with the same fixed
 greeting (``services/conversations.py``), saved as its first message.
 
 A message has a role, a text and, for the Chef's answers, the recipes it
-suggested as structured data (see ``services/replies.py`` for the shape).
+suggested as structured data (see ``schemas.py`` for the shape).
 """
 
 import uuid
