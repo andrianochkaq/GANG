@@ -16,9 +16,8 @@ import AppShell from '../components/layout/AppShell';
 import AddProductSheet from '../features/fridge/AddProductSheet';
 import EditProductPage from '../features/fridge/EditProductPage';
 import FridgePage from '../features/fridge/FridgePage';
-import OpenFridgeLink from '../features/fridge/OpenFridgeLink';
-import UseFirst from '../features/fridge/UseFirst';
 import CurrentFridgeCard from '../features/fridges/CurrentFridgeCard';
+import HomePage from '../features/home/HomePage';
 import FridgeSwitcher from '../features/fridges/FridgeSwitcher';
 import NotFoundPage from '../features/placeholder/NotFoundPage';
 import PlaceholderPage from '../features/placeholder/PlaceholderPage';
@@ -53,13 +52,7 @@ export const routes: RouteObject[] = [
             children: [
               {
                 path: APP_PATHS.home,
-                element: (
-                  <PlaceholderPage titleKey="shell.nav.fridge">
-                    <CurrentFridgeCard />
-                    <OpenFridgeLink />
-                    <UseFirst />
-                  </PlaceholderPage>
-                ),
+                element: <HomePage />,
               },
               { path: APP_PATHS.chef, element: <PlaceholderPage titleKey="shell.nav.chef" /> },
               {

@@ -9,8 +9,8 @@ import { daysUntil } from './productFormat';
 // USE_FIRST_SOON_DAYS of services/use_first.py.
 export const USE_FIRST_SOON_DAYS = 3;
 
-// How many rows the home block shows (board Main3).
-export const USE_FIRST_HOME_LIMIT = 3;
+// How many rows the home block shows (board Main3, FC-406).
+export const USE_FIRST_HOME_LIMIT = 2;
 
 export function useFirstKey(fridgeId: string) {
   return fridgeQueryKey(fridgeId, 'use-first');

@@ -78,7 +78,7 @@ describe('ThemePicker (app colour after the first login)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Готово' }));
 
     await waitFor(() => expect(router.getPathname()).toBe('/'));
-    expect(await screen.findByRole('heading', { name: 'Холодильник' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: /^Добр/ })).toBeTruthy();
     await expect(profileApi.getProfile()).resolves.toEqual({
       themeColor: 'ocean',
       isOnboardingDone: true,
@@ -105,13 +105,13 @@ describe('ThemePicker (app colour after the first login)', () => {
     await startSession(true);
     renderAppAt('/');
     fireEvent.click(await screen.findByRole('button', { name: 'Готово' }));
-    expect(await screen.findByRole('heading', { name: 'Холодильник' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: /^Добр/ })).toBeTruthy();
 
     // A new page load, now on the colour screen's address.
     resetBrowser();
     const router = renderAppAt(COLOR_PATH);
 
-    expect(await screen.findByRole('heading', { name: 'Холодильник' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: /^Добр/ })).toBeTruthy();
     expect(router.getPathname()).toBe('/');
   });
 
@@ -120,7 +120,7 @@ describe('ThemePicker (app colour after the first login)', () => {
     renderAppAt('/');
     fireEvent.click(await findColour('Бузок'));
     fireEvent.click(screen.getByRole('button', { name: 'Готово' }));
-    expect(await screen.findByRole('heading', { name: 'Холодильник' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: /^Добр/ })).toBeTruthy();
 
     // The second browser has no session and starts with white.
     await createMockAuthApi(0).logout();

@@ -475,3 +475,67 @@ button { cursor: pointer; }
   .fc-fridge .fc-seg { max-width: 640px; }
   .fc-usefirst { max-width: 560px; }
 }
+
+/* Home (FC-406, boards Main3 and DHome) */
+.fc-home { box-sizing: border-box; width: 100%; max-width: var(--size-phone); margin: 0 auto; padding: var(--space-16) var(--space-20) var(--space-24);
+  display: flex; flex-direction: column; gap: var(--space-14); }
+.fc-home__top { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+.fc-home__brand { font-family: var(--font-display); font-weight: 600; font-size: 22px; }
+.fc-home__avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--surface); color: var(--text); display: inline-flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 600; text-decoration: none; }
+.fc-home__avatar svg { width: 18px; height: 18px; }
+.fc-home__heading { display: flex; flex-direction: column; gap: 2px; }
+.fc-home__title { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 28px; line-height: 1.15; overflow-wrap: break-word; }
+.fc-home__fridgeline { align-self: flex-start; font-size: 15px; color: var(--text-secondary); text-decoration: none; }
+.fc-home__fridgeline:hover { text-decoration: underline; }
+.fc-home__grid { display: flex; flex-direction: column; gap: var(--space-14); }
+.fc-home__fridge { display: flex; align-items: center; gap: var(--space-8); padding: var(--space-16) var(--space-16) var(--space-16) var(--space-6); border-radius: var(--radius-hero); background: var(--soft); }
+.fc-home__mascot { width: 120px; height: 175px; object-fit: contain; flex-shrink: 0; }
+.fc-home__fridgebody { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-12); }
+.fc-home__stats { margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-12) var(--space-20); }
+.fc-home__stat { display: flex; flex-direction: column-reverse; }
+.fc-home__statvalue { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 34px; line-height: 1; }
+.fc-home__statlabel { font-size: 13px; color: var(--text); }
+.fc-home__fridgeactions { display: flex; flex-wrap: wrap; gap: var(--space-10); }
+.fc-home__fridgeactions .fc-btn--primary { flex: 1; }
+.fc-home__wide, .fc-home__wideonly { display: none; }
+.fc-home__add { display: flex; flex-direction: column; gap: var(--space-8); }
+.fc-home__subtitle { margin: 0; font-size: 14px; font-weight: 600; }
+.fc-home__tile, .fc-home__shopping { box-sizing: border-box; display: flex; align-items: center; gap: var(--space-10); min-height: 64px; padding: var(--space-10) var(--space-14);
+  border-radius: var(--radius-card); background: var(--surface); color: var(--text); text-decoration: none; }
+.fc-home__tile > svg { width: 24px; height: 24px; flex-shrink: 0; }
+.fc-home__tiletext { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.fc-home__tiletitle { font-size: 14px; font-weight: 600; }
+.fc-home__tilemeta { font-size: 12px; color: var(--text-secondary); overflow-wrap: break-word; }
+.fc-home__shopping { gap: var(--space-12); padding: var(--space-12) var(--space-16); }
+.fc-home__shopicon { display: inline-flex; }
+.fc-home__shopicon svg { width: 22px; height: 22px; }
+.fc-home__shopping > svg { width: 18px; height: 18px; flex-shrink: 0; color: var(--text-secondary); }
+
+@media (min-width: 768px) {
+  .fc-home { max-width: 640px; }
+}
+
+@media (min-width: 1024px) {
+  .fc-home { max-width: none; padding: 0; gap: var(--space-24); }
+  .fc-home__top { order: 0; position: absolute; right: 0; top: 0; }
+  .fc-home { position: relative; }
+  .fc-home__brand { display: none; }
+  .fc-home__avatar { width: 44px; height: 44px; font-size: 14px; }
+  .fc-home__heading { padding-right: 60px; }
+  .fc-home__title { font-size: 32px; }
+  .fc-home__grid { flex-direction: row; flex-wrap: wrap; align-items: stretch; gap: var(--space-20); }
+  .fc-home__fridge { flex: 2 1 460px; min-width: 0; flex-wrap: wrap; gap: var(--space-28); padding: var(--space-28); border-radius: var(--radius-hero); }
+  .fc-home__mascot { width: 190px; height: 277px; margin: 0 auto; }
+  .fc-home__fridgebody { flex: 1 1 260px; gap: var(--space-20); }
+  .fc-home__stats { gap: calc(var(--space-28) + var(--space-8)); }
+  .fc-home__statvalue { font-size: 52px; }
+  .fc-home__statlabel { font-size: 14px; }
+  .fc-home__fridgeactions .fc-btn--primary { flex: 0 0 auto; }
+  .fc-home__wide { display: inline; }
+  .fc-home__wideonly { display: inline-flex; }
+  .fc-home__grid .fc-usefirst { flex: 1 1 300px; min-width: 0; max-width: none; border-radius: var(--radius-hero); padding: var(--space-20) var(--space-24); }
+  .fc-home__add { display: none; }
+  .fc-home__shopping { max-width: 560px; border-radius: var(--radius-card-lg); padding: var(--space-20) var(--space-24); }
+}
+.fc-nowrap { white-space: nowrap; }

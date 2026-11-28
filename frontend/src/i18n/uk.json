@@ -229,6 +229,44 @@
       "home": "На головну"
     }
   },
+  "home": {
+    "greeting": {
+      "morning": "Добрий ранок",
+      "day": "Добрий день",
+      "evening": "Добрий вечір",
+      "night": "Доброї ночі",
+      "withName": "{{greeting}}, {{name}}"
+    },
+    "profileOf": "Профіль: {{name}}",
+    "fridgeLine_one": "{{name}} · {{count}} учасник",
+    "fridgeLine_few": "{{name}} · {{count}} учасники",
+    "fridgeLine_many": "{{name}} · {{count}} учасників",
+    "fridgeLine_other": "{{name}} · {{count}} учасника",
+    "fridgeLabel": "Поточний холодильник",
+    "productsWord_one": "продукт",
+    "productsWord_few": "продукти",
+    "productsWord_many": "продуктів",
+    "productsWord_other": "продукту",
+    "spoilingWord_one": "скоро зіпсується",
+    "spoilingWord_few": "скоро зіпсуються",
+    "spoilingWord_many": "скоро зіпсуються",
+    "spoilingWord_other": "скоро зіпсуються",
+    "open": "Відкрити",
+    "openWide": "холодильник",
+    "openFridge": "Відкрити холодильник",
+    "addTitle": "Додати продукти",
+    "addManual": "Вручну",
+    "addManualMeta": "назва і кількість",
+    "shopping": {
+      "title_one": "Покупки · {{count}} список",
+      "title_few": "Покупки · {{count}} списки",
+      "title_many": "Покупки · {{count}} списків",
+      "title_other": "Покупки · {{count}} списку",
+      "left": "{{name}}: ще {{count}}",
+      "done": "{{name}}: усе куплено",
+      "none": "Списків поки немає"
+    }
+  },
   "fridges": {
     "title": "Ваші холодильники",
     "text": "Оберіть, з яким працювати зараз.",
@@ -282,7 +320,6 @@
     "seenBy_few": "бачать усі {{count}} учасники",
     "seenBy_many": "бачать усі {{count}} учасників",
     "seenBy_other": "бачать усі {{count}} учасника",
-    "open": "Відкрити холодильник",
     "close": "Закрити холодильник",
     "closeShort": "Закрити",
     "backToFridge": "Назад до холодильника",

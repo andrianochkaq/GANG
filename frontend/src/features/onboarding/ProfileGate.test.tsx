@@ -37,7 +37,7 @@ describe('ProfileGate', () => {
     await startSession(false);
     renderAppAt('/');
 
-    expect(await screen.findByRole('heading', { name: 'Холодильник' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: /^Добр/ })).toBeTruthy();
     await waitFor(() => expect(useThemeStore.getState().themeId).toBe('ocean'));
   });
 
@@ -45,7 +45,7 @@ describe('ProfileGate', () => {
     await startSession(false);
     const router = renderAppAt('/');
 
-    expect(await screen.findByRole('heading', { name: 'Холодильник' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: /^Добр/ })).toBeTruthy();
     expect(router.getPathname()).toBe('/');
   });
 
@@ -67,6 +67,6 @@ describe('ProfileGate', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Спробувати ще раз' }));
 
-    expect(await screen.findByRole('heading', { name: 'Холодильник' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: /^Добр/ })).toBeTruthy();
   });
 });
