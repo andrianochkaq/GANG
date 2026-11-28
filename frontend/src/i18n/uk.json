@@ -297,6 +297,10 @@
     "clearSearch": "Скинути пошук",
     "viewLabel": "Перегляд",
     "tabs": {
+      "useFirst_one": "Використайте першими · {{count}}",
+      "useFirst_few": "Використайте першими · {{count}}",
+      "useFirst_many": "Використайте першими · {{count}}",
+      "useFirst_other": "Використайте першими · {{count}}",
       "categories_one": "Категорії · {{count}}",
       "categories_few": "Категорії · {{count}}",
       "categories_many": "Категорії · {{count}}",
@@ -386,6 +390,14 @@
       "submit": "Додати в холодильник",
       "submitMore": "Додати й ще один",
       "added": "«{{name}}» додано. Можна вводити наступний."
+    },
+    "useFirst": {
+      "title": "Використайте першими",
+      "all": "Усі",
+      "allLabel": "Усі продукти, які варто використати першими",
+      "opened": "відкрито",
+      "cook": "Приготувати з цим",
+      "cookLabel": "Приготувати з «{{name}}»"
     },
     "edit": {
       "title": "Редагувати продукт",

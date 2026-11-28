@@ -23,6 +23,25 @@ function byName(first: FridgeItem, second: FridgeItem) {
   return first.name.localeCompare(second.name, 'uk');
 }
 
+// The order of services/use_first.py: expired, expiring within three days
+// (earliest first), opened, then the rest by the day they were added.
+const SOON_DAYS = 3;
+
+function isoInDays(days: number): string {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+function tierOf(item: FridgeItem, today: string, soon: string): number {
+  if (item.expiresAt && item.expiresAt < today) return 0;
+  if (item.expiresAt && item.expiresAt <= soon) return 1;
+  if (item.openedAt) return 2;
+  return 3;
+}
+
 export function resetFridgeItemsMock(seed: Record<string, FridgeItem[]> = {}): void {
   itemsByFridge = new Map(
     Object.entries(seed).map(([id, list]) => [id, list.map((row) => ({ ...row }))]),
@@ -96,6 +115,26 @@ export function createMockFridgeItemsApi(delayMs = RESPONSE_DELAY_MS): FridgeIte
         fridgeId,
         rows(fridgeId).filter((row) => row.id !== itemId),
       );
+    },
+    async listUseFirst(fridgeId) {
+      await wait(delayMs);
+      const today = isoInDays(0);
+      const soon = isoInDays(SOON_DAYS);
+      const sortKey = (item: FridgeItem): [number, string, string] => {
+        const tier = tierOf(item, today, soon);
+        return [tier, tier <= 1 ? (item.expiresAt ?? '') : '', item.createdAt];
+      };
+      return rows(fridgeId)
+        .map((row) => ({ ...row }))
+        .sort((first, second) => {
+          const [firstTier, firstDate, firstAdded] = sortKey(first);
+          const [secondTier, secondDate, secondAdded] = sortKey(second);
+          if (firstTier !== secondTier) return firstTier - secondTier;
+          if (firstDate !== secondDate) return firstDate < secondDate ? -1 : 1;
+          if (firstAdded !== secondAdded) return firstAdded < secondAdded ? -1 : 1;
+          return 0;
+        })
+        .slice(0, 50);
     },
   };
 }

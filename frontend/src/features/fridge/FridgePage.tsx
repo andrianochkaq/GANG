@@ -15,6 +15,7 @@ import ConfirmDialog from './ConfirmDialog';
 import ProductCard from './ProductCard';
 import { byExpiry, categoryName, categoryOrder } from './productFormat';
 import UndoToast from './UndoToast';
+import { useUseFirst } from './useUseFirst';
 import {
   toRestoredItem,
   useAddItem,
@@ -24,11 +25,11 @@ import {
   useUpdateItem,
 } from './useFridgeItems';
 
-type View = 'categories' | 'all';
+export type FridgeView = 'categories' | 'all' | 'use-first';
 
 // What other screens hand over when they open the fridge: an item removed
-// on the edit screen (to offer Undo).
-export type FridgeLocationState = { removed?: FridgeItem } | null;
+// on the edit screen (to offer Undo), or the tab to show (home «All»).
+export type FridgeLocationState = { removed?: FridgeItem; view?: FridgeView } | null;
 
 type Removal = { item: FridgeItem; messageKey: 'deleted' | 'usedUp' };
 
@@ -37,8 +38,8 @@ function round(quantity: number): number {
 }
 
 // The open fridge (boards Fridge3, Fridge v2, DFridge): search, products by
-// category or all together, − / + to change the amount, delete with a
-// question and Undo.
+// category, all together or the urgent ones first (FC-308), − / + to change
+// the amount, delete with a question and Undo.
 export default function FridgePage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -51,7 +52,9 @@ export default function FridgePage() {
   const deleteItem = useDeleteItem(fridgeId);
   const restoreItem = useAddItem(fridgeId);
 
-  const [view, setView] = useState<View>('categories');
+  const [view, setView] = useState<FridgeView>(
+    () => (location.state as FridgeLocationState)?.view ?? 'categories',
+  );
   const [search, setSearch] = useState('');
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const [toDelete, setToDelete] = useState<FridgeItem | null>(null);
@@ -68,6 +71,11 @@ export default function FridgePage() {
   }, [handedOver, location.pathname, navigate]);
 
   const items = useMemo(() => itemsQuery.data ?? [], [itemsQuery.data]);
+  const useFirst = useUseFirst(fridge?.id, itemsQuery.data).items;
+  // Nothing urgent: no Use First tab, and the fridge falls back to categories.
+  const tabs: FridgeView[] =
+    useFirst.length > 0 ? ['categories', 'all', 'use-first'] : ['categories', 'all'];
+  const shownView: FridgeView = tabs.includes(view) ? view : 'categories';
   const query = search.trim().toLocaleLowerCase('uk');
   const found = useMemo(
     () =>
@@ -163,7 +171,8 @@ export default function FridgePage() {
   function handleTabKey(event: KeyboardEvent<HTMLButtonElement>) {
     if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
       event.preventDefault();
-      const next: View = view === 'categories' ? 'all' : 'categories';
+      const shift = event.key === 'ArrowRight' ? 1 : tabs.length - 1;
+      const next = tabs[(tabs.indexOf(shownView) + shift) % tabs.length];
       setView(next);
       document.getElementById(`fridge-tab-${next}`)?.focus();
     }
@@ -272,33 +281,42 @@ export default function FridgePage() {
       {itemsQuery.isSuccess && items.length > 0 && !isSearching && (
         <>
           <div className="fc-seg" role="tablist" aria-label={t('fridge.viewLabel')}>
-            {(['categories', 'all'] as const).map((tab) => (
+            {tabs.map((tab) => (
               <button
                 key={tab}
                 id={`fridge-tab-${tab}`}
                 type="button"
                 role="tab"
-                aria-selected={view === tab}
+                aria-selected={shownView === tab}
                 aria-controls="fridge-panel"
-                tabIndex={view === tab ? 0 : -1}
+                tabIndex={shownView === tab ? 0 : -1}
                 onClick={() => setView(tab)}
                 onKeyDown={handleTabKey}
+                className={tab === 'use-first' ? 'fc-seg__long' : undefined}
               >
-                {tab === 'categories'
-                  ? t('fridge.tabs.categories', { count: groups.length })
-                  : t('fridge.tabs.all', { count: items.length })}
+                {tab === 'categories' && t('fridge.tabs.categories', { count: groups.length })}
+                {tab === 'all' && t('fridge.tabs.all', { count: items.length })}
+                {tab === 'use-first' && t('fridge.tabs.useFirst', { count: useFirst.length })}
               </button>
             ))}
           </div>
 
-          <div id="fridge-panel" role="tabpanel" aria-labelledby={`fridge-tab-${view}`}>
-            {view === 'all' ? (
+          <div id="fridge-panel" role="tabpanel" aria-labelledby={`fridge-tab-${shownView}`}>
+            {shownView === 'use-first' && (
+              <ul className="fc-fridge__list" aria-label={t('fridge.useFirst.title')}>
+                {useFirst.map((item) => (
+                  <ProductCard key={item.id} item={item} {...cardHandlers} isCookShown />
+                ))}
+              </ul>
+            )}
+            {shownView === 'all' && (
               <ul className="fc-fridge__list" aria-label={t('fridge.allLabel')}>
                 {[...items].sort(byExpiry).map((item) => (
                   <ProductCard key={item.id} item={item} {...cardHandlers} />
                 ))}
               </ul>
-            ) : (
+            )}
+            {shownView === 'categories' && (
               <div className="fc-fridge__groups">
                 {groups.map(([slug, groupItems]) => {
                   const isOpen = !collapsed.has(slug);

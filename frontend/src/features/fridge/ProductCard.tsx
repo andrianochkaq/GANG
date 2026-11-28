@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 
 import type { FridgeItem } from '../../api/fridgeItemsTypes';
 import NavIcon from '../../components/layout/NavIcon';
-import { fridgeItemPath } from '../../routes/paths';
+import { APP_PATHS, fridgeItemPath } from '../../routes/paths';
 import { expiryOf, quantityText, stepFor } from './productFormat';
 
 type ProductCardProps = {
@@ -11,11 +11,19 @@ type ProductCardProps = {
   onDecrease: (item: FridgeItem, step: number) => void;
   onIncrease: (item: FridgeItem, step: number) => void;
   onDelete: (item: FridgeItem) => void;
+  // The Use First tab: «Cook with this» opens AI Chef with the item (FC-504).
+  isCookShown?: boolean;
 };
 
 // One product (board Fridge3): name and expiry badge, then − amount +,
 // and the delete icon. The name opens the edit screen.
-export default function ProductCard({ item, onDecrease, onIncrease, onDelete }: ProductCardProps) {
+export default function ProductCard({
+  item,
+  onDecrease,
+  onIncrease,
+  onDelete,
+  isCookShown = false,
+}: ProductCardProps) {
   const { t } = useTranslation();
   const expiry = expiryOf(t, item.expiresAt);
   const step = stepFor(item.unit);
@@ -35,6 +43,9 @@ export default function ProductCard({ item, onDecrease, onIncrease, onDelete }: 
             <span className="fc-sr">{t('fridge.card.expiry')} </span>
             {expiry.label}
           </span>
+        )}
+        {!expiry && item.openedAt && (
+          <span className="fc-badge fc-badge--soon">{t('fridge.useFirst.opened')}</span>
         )}
       </div>
       <div className="fc-product__actions">
@@ -58,6 +69,16 @@ export default function ProductCard({ item, onDecrease, onIncrease, onDelete }: 
           <NavIcon name="plus" />
         </button>
         <span className="fc-product__spacer" />
+        {isCookShown && (
+          <Link
+            to={APP_PATHS.chef}
+            state={{ prompt: t('fridge.edit.cookPrompt', { name: item.name }) }}
+            className="fc-product__cook"
+            aria-label={t('fridge.useFirst.cookLabel', { name: item.name })}
+          >
+            {t('fridge.useFirst.cook')}
+          </Link>
+        )}
         <button
           type="button"
           className="fc-iconbtn fc-iconbtn--danger"
