@@ -17,9 +17,7 @@ GOOD_RECIPE = {
     "title": "Омлет",
     "servings": 1,
     "minutes": 10,
-    "ingredients": [
-        {"name": "яйця", "quantity": 3, "unit": "шт", "in_fridge": True}
-    ],
+    "ingredients": [{"name": "яйця", "quantity": 3, "unit": "шт", "in_fridge": True}],
     "steps": ["Збий яйця."],
     "missing_items": [],
     "taste_warning": None,
