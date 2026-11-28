@@ -1,9 +1,17 @@
 """Celery tasks of the receipts app."""
 
+import logging
+
 from celery import shared_task
 
 from .models import Receipt, ReceiptStatus
-from .services.recognition import RecognitionUnavailableError, read_receipt_lines
+from .services.recognition import (
+    ReceiptUnreadableError,
+    RecognitionUnavailableError,
+    read_receipt_lines,
+)
+
+logger = logging.getLogger(__name__)
 
 RECEIPT_QUEUE = "ai"
 RECOGNITION_UNAVAILABLE_MESSAGE = "Розпізнавання чеків поки що недоступне."
@@ -26,7 +34,12 @@ def parse_receipt(receipt_id):
     except RecognitionUnavailableError:
         receipt.status = ReceiptStatus.FAILED
         receipt.error_message = RECOGNITION_UNAVAILABLE_MESSAGE
+    except ReceiptUnreadableError as error:
+        # The photo itself is the problem; the message says why.
+        receipt.status = ReceiptStatus.FAILED
+        receipt.error_message = str(error)
     except Exception:
+        logger.exception("Receipt %s could not be recognized.", receipt_id)
         receipt.status = ReceiptStatus.FAILED
         receipt.error_message = RECOGNITION_FAILED_MESSAGE
     receipt.save(update_fields=["status", "result", "error_message", "updated_at"])
