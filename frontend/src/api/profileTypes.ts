@@ -2,6 +2,8 @@ import type { ThemeId } from '../theme/themes';
 
 // The part of /api/me/ that onboarding, the theme and the app shell need.
 export type Profile = {
+  // The user id; marks what this person added in a shared fridge.
+  id?: string;
   themeColor: ThemeId;
   isOnboardingDone: boolean;
   // USER_PROFILE.calories_enabled (architecture.md). /api/me/ does not send

@@ -1,0 +1,138 @@
+import { z } from 'zod';
+
+import { toAuthApiError } from './authErrors';
+import { apiClient } from './client';
+import type {
+  ConsumeResult,
+  FridgeItem,
+  FridgeItemPatch,
+  FridgeItemsApi,
+  NewFridgeItem,
+} from './fridgeItemsTypes';
+import { isProductUnit } from './fridgeItemsTypes';
+import { fridgePath } from './fridgesHttp';
+
+export function itemsPath(fridgeId: string): string {
+  return `${fridgePath(fridgeId)}items/`;
+}
+
+export function itemPath(fridgeId: string, itemId: string): string {
+  return `${itemsPath(fridgeId)}${encodeURIComponent(itemId)}/`;
+}
+
+// The largest page the backend gives (FridgeItemCursorPagination.max_page_size).
+const PAGE_SIZE = 200;
+
+const itemSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  catalog_product: z.string().nullable(),
+  category: z.string().nullable(),
+  // DecimalField comes as a string ("400.000").
+  quantity: z.union([z.string(), z.number()]).transform(Number),
+  unit: z.string().transform((value) => (isProductUnit(value) ? value : 'pcs')),
+  expires_at: z.string().nullable(),
+  opened_at: z.string().nullable(),
+  added_by: z.string().nullable(),
+  created_at: z.string(),
+});
+
+export function toFridgeItem(data: unknown): FridgeItem {
+  const row = itemSchema.parse(data);
+  return {
+    id: row.id,
+    name: row.name,
+    catalogProduct: row.catalog_product,
+    category: row.category ?? 'other',
+    quantity: row.quantity,
+    unit: row.unit,
+    expiresAt: row.expires_at,
+    openedAt: row.opened_at,
+    addedBy: row.added_by,
+    createdAt: row.created_at,
+  };
+}
+
+const pageSchema = z.object({ next: z.string().nullable(), results: z.array(z.unknown()) });
+
+// Three decimals, as the backend stores them; no float noise like 0.30000000000000004.
+export function toQuantityText(quantity: number): string {
+  return String(Math.round(quantity * 1000) / 1000);
+}
+
+export function toNewItemBody(item: NewFridgeItem): Record<string, unknown> {
+  const body: Record<string, unknown> = {
+    name: item.name,
+    quantity: toQuantityText(item.quantity),
+    unit: item.unit,
+  };
+  if (item.catalogProduct) body.catalog_product = item.catalogProduct;
+  if (item.category) body.category = item.category;
+  if (item.expiresAt) body.expires_at = item.expiresAt;
+  if (item.openedAt) body.opened_at = item.openedAt;
+  return body;
+}
+
+export function toPatchBody(patch: FridgeItemPatch): Record<string, unknown> {
+  const body: Record<string, unknown> = {};
+  if (patch.name !== undefined) body.name = patch.name;
+  if (patch.category !== undefined) body.category = patch.category;
+  if (patch.quantity !== undefined) body.quantity = toQuantityText(patch.quantity);
+  if (patch.expiresAt !== undefined) body.expires_at = patch.expiresAt;
+  return body;
+}
+
+async function call<T>(request: () => Promise<T>): Promise<T> {
+  try {
+    return await request();
+  } catch (error) {
+    throw toAuthApiError(error);
+  }
+}
+
+export const httpFridgeItemsApi: FridgeItemsApi = {
+  listItems(fridgeId) {
+    return call(async () => {
+      const items: FridgeItem[] = [];
+      let url: string | null = itemsPath(fridgeId);
+      let params: Record<string, unknown> | undefined = { page_size: PAGE_SIZE };
+      // Cursor pages: follow `next` until the last one.
+      while (url) {
+        const response = await apiClient.get(url, { params });
+        const page = pageSchema.parse(response.data);
+        items.push(...page.results.map(toFridgeItem));
+        url = page.next;
+        params = undefined;
+      }
+      return items;
+    });
+  },
+  addItem(fridgeId, item) {
+    return call(async () => {
+      const response = await apiClient.post(itemsPath(fridgeId), toNewItemBody(item));
+      return toFridgeItem(response.data);
+    });
+  },
+  updateItem(fridgeId, itemId, patch) {
+    return call(async () => {
+      const response = await apiClient.patch(itemPath(fridgeId, itemId), toPatchBody(patch));
+      return toFridgeItem(response.data);
+    });
+  },
+  consumeItem(fridgeId, itemId, amount) {
+    return call(async (): Promise<ConsumeResult> => {
+      const response = await apiClient.post(`${itemPath(fridgeId, itemId)}consume/`, {
+        amount: toQuantityText(amount),
+      });
+      const data = z
+        .object({ removed: z.boolean(), item: z.unknown().nullable() })
+        .parse(response.data);
+      return { removed: data.removed, item: data.item ? toFridgeItem(data.item) : null };
+    });
+  },
+  deleteItem(fridgeId, itemId) {
+    return call(async () => {
+      await apiClient.delete(itemPath(fridgeId, itemId));
+    });
+  },
+};

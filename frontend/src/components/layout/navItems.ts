@@ -21,16 +21,26 @@ export function getNavItems(isCaloriesEnabled: boolean): NavItem[] {
 
 // Sub-screens hide the bottom nav on mobile (02-layout-and-screens.md);
 // Shopping is the exception and keeps it.
-const SUB_SCREEN_PATHS: readonly string[] = [APP_PATHS.fridges, APP_PATHS.recipes];
+const SUB_SCREEN_PATHS: readonly string[] = [
+  APP_PATHS.fridges,
+  APP_PATHS.recipes,
+  APP_PATHS.fridgeAdd,
+  `${APP_PATHS.fridge}/items`,
+];
 
 export function isSubScreen(pathname: string): boolean {
   return SUB_SCREEN_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
 }
 
-// A link stays active on its nested routes (/chef/123); home only on "/".
+function isUnder(path: string, pathname: string): boolean {
+  return pathname === path || pathname.startsWith(`${path}/`);
+}
+
+// A link stays active on its nested routes (/chef/123). The Fridge tab is
+// home ("/") and the open fridge (/fridge/...), not the list /fridges.
 export function isPathActive(path: string, pathname: string): boolean {
   if (path === APP_PATHS.home) {
-    return pathname === APP_PATHS.home;
+    return pathname === APP_PATHS.home || isUnder(APP_PATHS.fridge, pathname);
   }
-  return pathname === path || pathname.startsWith(`${path}/`);
+  return isUnder(path, pathname);
 }

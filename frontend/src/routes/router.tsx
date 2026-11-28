@@ -13,6 +13,10 @@ import ThemePicker from '../features/onboarding/ThemePicker';
 import { ONBOARDING_COLOR_PATH } from '../features/onboarding/onboardingPaths';
 import GuestRoute from './GuestRoute';
 import AppShell from '../components/layout/AppShell';
+import AddProductSheet from '../features/fridge/AddProductSheet';
+import EditProductPage from '../features/fridge/EditProductPage';
+import FridgePage from '../features/fridge/FridgePage';
+import OpenFridgeLink from '../features/fridge/OpenFridgeLink';
 import CurrentFridgeCard from '../features/fridges/CurrentFridgeCard';
 import FridgeSwitcher from '../features/fridges/FridgeSwitcher';
 import NotFoundPage from '../features/placeholder/NotFoundPage';
@@ -51,6 +55,7 @@ export const routes: RouteObject[] = [
                 element: (
                   <PlaceholderPage titleKey="shell.nav.fridge">
                     <CurrentFridgeCard />
+                    <OpenFridgeLink />
                   </PlaceholderPage>
                 ),
               },
@@ -71,6 +76,9 @@ export const routes: RouteObject[] = [
                 path: APP_PATHS.shopping,
                 element: <PlaceholderPage titleKey="shell.nav.shopping" />,
               },
+              { path: APP_PATHS.fridge, element: <FridgePage /> },
+              { path: APP_PATHS.fridgeAdd, element: <AddProductSheet /> },
+              { path: `${APP_PATHS.fridge}/items/:itemId`, element: <EditProductPage /> },
               {
                 path: APP_PATHS.fridges,
                 element: <FridgeSwitcher />,

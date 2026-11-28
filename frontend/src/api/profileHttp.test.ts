@@ -16,7 +16,11 @@ const BACKEND_USER = {
 
 describe('toProfile', () => {
   it('reads the colour and onboarding flag from the snake_case body', () => {
-    expect(toProfile(BACKEND_USER)).toEqual({ themeColor: 'sakura', isOnboardingDone: true });
+    expect(toProfile(BACKEND_USER)).toEqual({
+      id: 'b1c2',
+      themeColor: 'sakura',
+      isOnboardingDone: true,
+    });
   });
 
   it('falls back to white for a colour this app does not know', () => {
@@ -50,6 +54,7 @@ describe('httpProfileApi', () => {
   it('reads the profile from /api/me/', async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ data: BACKEND_USER } as never);
     await expect(httpProfileApi.getProfile()).resolves.toEqual({
+      id: 'b1c2',
       themeColor: 'sakura',
       isOnboardingDone: true,
     });
@@ -60,7 +65,7 @@ describe('httpProfileApi', () => {
     vi.mocked(apiClient.patch).mockResolvedValue({ data: BACKEND_USER } as never);
     await expect(
       httpProfileApi.updateProfile({ themeColor: 'sakura', isOnboardingDone: true }),
-    ).resolves.toEqual({ themeColor: 'sakura', isOnboardingDone: true });
+    ).resolves.toEqual({ id: 'b1c2', themeColor: 'sakura', isOnboardingDone: true });
     expect(apiClient.patch).toHaveBeenCalledWith(PROFILE_PATH, {
       theme_color: 'sakura',
       is_onboarding_done: true,

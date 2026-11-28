@@ -1,6 +1,7 @@
 // Routes of the logged-in app (FC-203). Screens are placeholders until
 // their tickets land: home FC-406, AI Chef FC-504, calories FC-605,
 // profile FC-607, shopping FC-402, fridge list FC-206, recipes FC-803.
+// fridge, fridgeAdd and fridgeItem are the open fridge (FC-304).
 export const APP_PATHS = {
   home: '/',
   chef: '/chef',
@@ -8,6 +9,12 @@ export const APP_PATHS = {
   profile: '/profile',
   shopping: '/shopping',
   fridges: '/fridges',
+  fridge: '/fridge',
+  fridgeAdd: '/fridge/add',
   recipes: '/recipes',
   health: '/health',
 } as const;
+
+export function fridgeItemPath(itemId: string): string {
+  return `/fridge/items/${encodeURIComponent(itemId)}`;
+}
