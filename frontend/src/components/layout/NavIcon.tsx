@@ -10,7 +10,10 @@ export type NavIconName =
   | 'chevron'
   | 'pencil'
   | 'plus'
-  | 'close';
+  | 'close'
+  | 'back'
+  | 'minus'
+  | 'trash';
 
 const PATHS: Record<NavIconName, JSX.Element> = {
   fridge: (
@@ -56,6 +59,9 @@ const PATHS: Record<NavIconName, JSX.Element> = {
   pencil: <path d="M4 20h4L19 9l-4-4L4 16z" />,
   plus: <path d="M12 5v14M5 12h14" />,
   close: <path d="M6 6l12 12M18 6L6 18" />,
+  back: <path d="M15 6l-6 6 6 6" />,
+  minus: <path d="M5 12h14" />,
+  trash: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
 };
 
 export default function NavIcon({ name }: { name: NavIconName }) {

@@ -66,4 +66,24 @@
   --shadow-dialog: 0 24px 60px rgba(38, 37, 35, 0.25);
   --sheet-handle: #d6d0c4;
   --border-dashed: #b9b2a5;
+  /* Products (FC-304): chip height, expiry status, category colours. */
+  --size-chip: 36px;
+  --status-urgent-bg: #fbe3d9;
+  --status-urgent-fg: #8f3418;
+  --status-soon-bg: #fbefd2;
+  --status-soon-fg: #7a5208;
+  --status-ok-bg: var(--neutral-tile);
+  --status-ok-fg: var(--text-muted);
+  --cat-veg-bg: #e3eddc;
+  --cat-veg-fg: #2f5233;
+  --cat-dairy-bg: #e0eaf5;
+  --cat-dairy-fg: #24496d;
+  --cat-meat-bg: #f7ebd3;
+  --cat-meat-fg: #6b4806;
+  --cat-fruit-bg: #f8e0dc;
+  --cat-fruit-fg: #86311f;
+  --cat-sweet-bg: #f5e1ea;
+  --cat-sweet-fg: #8a3a5e;
+  --cat-other-bg: #efe8dc;
+  --cat-other-fg: #5c452c;
 }

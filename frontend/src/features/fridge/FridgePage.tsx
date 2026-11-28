@@ -1,0 +1,365 @@
+import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+
+import { getAuthErrorMessageKey } from '../../api/authErrors';
+import type { FridgeItem } from '../../api/fridgeItemsTypes';
+import { MAX_ITEM_QUANTITY } from '../../api/fridgeItemsTypes';
+import type { ProductSuggestion } from '../../api/productsTypes';
+import mascotUrl from '../../assets/mascot-fridge.png';
+import NavIcon from '../../components/layout/NavIcon';
+import { APP_PATHS } from '../../routes/paths';
+import ProductSearch from '../fridges/ProductSearch';
+import { useCurrentFridge } from '../fridges/useFridges';
+import ConfirmDialog from './ConfirmDialog';
+import ProductCard from './ProductCard';
+import { byExpiry, categoryName, categoryOrder } from './productFormat';
+import UndoToast from './UndoToast';
+import {
+  toRestoredItem,
+  useAddItem,
+  useConsumeItem,
+  useDeleteItem,
+  useFridgeItems,
+  useUpdateItem,
+} from './useFridgeItems';
+
+type View = 'categories' | 'all';
+
+// What other screens hand over when they open the fridge: an item removed
+// on the edit screen (to offer Undo).
+export type FridgeLocationState = { removed?: FridgeItem } | null;
+
+type Removal = { item: FridgeItem; messageKey: 'deleted' | 'usedUp' };
+
+function round(quantity: number): number {
+  return Math.round(quantity * 1000) / 1000;
+}
+
+// The open fridge (boards Fridge3, Fridge v2, DFridge): search, products by
+// category or all together, − / + to change the amount, delete with a
+// question and Undo.
+export default function FridgePage() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const fridge = useCurrentFridge();
+  const fridgeId = fridge?.id ?? '';
+  const itemsQuery = useFridgeItems(fridge?.id);
+  const updateItem = useUpdateItem(fridgeId);
+  const consumeItem = useConsumeItem(fridgeId);
+  const deleteItem = useDeleteItem(fridgeId);
+  const restoreItem = useAddItem(fridgeId);
+
+  const [view, setView] = useState<View>('categories');
+  const [search, setSearch] = useState('');
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
+  const [toDelete, setToDelete] = useState<FridgeItem | null>(null);
+  const [removal, setRemoval] = useState<Removal | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  // An item removed on the edit screen arrives here with Undo.
+  const handedOver = (location.state as FridgeLocationState)?.removed;
+  useEffect(() => {
+    if (handedOver) {
+      setRemoval({ item: handedOver, messageKey: 'deleted' });
+      navigate(location.pathname, { replace: true, state: null });
+    }
+  }, [handedOver, location.pathname, navigate]);
+
+  const items = useMemo(() => itemsQuery.data ?? [], [itemsQuery.data]);
+  const query = search.trim().toLocaleLowerCase('uk');
+  const found = useMemo(
+    () =>
+      query
+        ? items.filter(
+            (item) =>
+              item.name.toLocaleLowerCase('uk').includes(query) ||
+              categoryName(t, item.category).toLocaleLowerCase('uk').includes(query),
+          )
+        : items,
+    [items, query, t],
+  );
+  const groups = useMemo(() => {
+    const bySlug = new Map<string, FridgeItem[]>();
+    for (const item of [...items].sort(byExpiry)) {
+      bySlug.set(item.category, [...(bySlug.get(item.category) ?? []), item]);
+    }
+    return [...bySlug.entries()].sort(
+      ([first], [second]) => categoryOrder(first) - categoryOrder(second),
+    );
+  }, [items]);
+
+  function showError(error: unknown) {
+    const message = getAuthErrorMessageKey(error);
+    setActionError(
+      message.key === 'auth.errors.unknown'
+        ? t('fridge.actionError')
+        : t(message.key, { detail: message.detail }),
+    );
+  }
+
+  function increase(item: FridgeItem, step: number) {
+    setActionError(null);
+    const quantity = Math.min(round(item.quantity + step), MAX_ITEM_QUANTITY);
+    updateItem.mutate({ itemId: item.id, patch: { quantity } }, { onError: showError });
+  }
+
+  function decrease(item: FridgeItem, step: number) {
+    setActionError(null);
+    // Never more than is there: the last tap uses the item up.
+    const amount = Math.min(step, item.quantity);
+    consumeItem.mutate(
+      { item, amount },
+      {
+        onError: showError,
+        onSuccess: (result) => {
+          if (result.removed) {
+            setRemoval({ item, messageKey: 'usedUp' });
+          }
+        },
+      },
+    );
+  }
+
+  function confirmDelete() {
+    const item = toDelete;
+    setToDelete(null);
+    if (!item) return;
+    setActionError(null);
+    deleteItem.mutate(item, {
+      onError: showError,
+      onSuccess: () => setRemoval({ item, messageKey: 'deleted' }),
+    });
+  }
+
+  function undo() {
+    const item = removal?.item;
+    setRemoval(null);
+    if (item) {
+      restoreItem.mutate(toRestoredItem(item), { onError: showError });
+    }
+  }
+
+  const closeToast = useCallback(() => setRemoval(null), []);
+
+  function pickSuggestion(suggestion: ProductSuggestion) {
+    if (suggestion.source === 'fridge') {
+      setSearch(suggestion.name);
+    } else {
+      navigate(APP_PATHS.fridgeAdd, { state: { suggestion } });
+    }
+  }
+
+  function toggleGroup(slug: string) {
+    setCollapsed((current) => {
+      const next = new Set(current);
+      if (next.has(slug)) next.delete(slug);
+      else next.add(slug);
+      return next;
+    });
+  }
+
+  function handleTabKey(event: KeyboardEvent<HTMLButtonElement>) {
+    if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+      event.preventDefault();
+      const next: View = view === 'categories' ? 'all' : 'categories';
+      setView(next);
+      document.getElementById(`fridge-tab-${next}`)?.focus();
+    }
+  }
+
+  const cardHandlers = { onDecrease: decrease, onIncrease: increase, onDelete: setToDelete };
+  const memberCount = fridge?.memberCount ?? 1;
+  const isSearching = query.length > 0;
+
+  return (
+    <section className="fc-fridge" aria-labelledby="fridge-title">
+      <header className="fc-fridge__head">
+        <Link
+          to={APP_PATHS.home}
+          className="fc-iconbtn fc-fridge__back"
+          aria-label={t('fridge.close')}
+        >
+          <NavIcon name="back" />
+        </Link>
+        <img className="fc-fridge__mascot" src={mascotUrl} alt="" />
+        <div className="fc-fridge__heading">
+          <h1 id="fridge-title" className="fc-fridge__title">
+            {t('fridge.title')}
+          </h1>
+          <p className="fc-fridge__meta">
+            {t('fridge.meta', {
+              products: t('fridges.products', { count: items.length }),
+              members:
+                memberCount <= 1
+                  ? t('fridge.seenByYou')
+                  : t('fridge.seenBy', { count: memberCount }),
+            })}
+          </p>
+        </div>
+        <div className="fc-fridge__desktopactions">
+          <Link to={APP_PATHS.home} className="fc-btn fc-btn--md fc-btn--plain">
+            {t('fridge.closeShort')}
+          </Link>
+          <Link to={APP_PATHS.fridgeAdd} className="fc-btn fc-btn--md fc-btn--primary">
+            <NavIcon name="plus" />
+            {t('fridge.addProduct')}
+          </Link>
+        </div>
+      </header>
+
+      {fridge && (
+        <div className="fc-fridge__search">
+          <ProductSearch
+            fridgeId={fridge.id}
+            label={t('fridge.searchLabel')}
+            placeholder={t('fridge.searchPlaceholder')}
+            onSelect={pickSuggestion}
+            onSubmit={setSearch}
+          />
+        </div>
+      )}
+
+      {actionError && (
+        <p className="fc-field__error" role="alert">
+          {actionError}
+        </p>
+      )}
+
+      {itemsQuery.isPending && <p className="fc-fridge__status">{t('fridge.loading')}</p>}
+
+      {itemsQuery.isError && (
+        <div className="fc-fridge__status" role="alert">
+          <p>{t('fridge.loadError')}</p>
+          <button
+            type="button"
+            className="fc-btn fc-btn--sm fc-btn--secondary"
+            onClick={() => void itemsQuery.refetch()}
+          >
+            {t('fridges.retry')}
+          </button>
+        </div>
+      )}
+
+      {itemsQuery.isSuccess && items.length === 0 && (
+        <div className="fc-fridge__empty">
+          <p className="fc-fridge__emptytitle">{t('fridge.empty.title')}</p>
+          <p className="fc-fridge__status">{t('fridge.empty.text')}</p>
+        </div>
+      )}
+
+      {itemsQuery.isSuccess && items.length > 0 && isSearching && (
+        <>
+          <div className="fc-fridge__results">
+            <p role="status">
+              {t('fridge.results', { count: found.length, query: search.trim() })}
+            </p>
+            <button type="button" className="fc-btn fc-btn--text" onClick={() => setSearch('')}>
+              {t('fridge.clearSearch')}
+            </button>
+          </div>
+          {found.length > 0 && (
+            <ul className="fc-fridge__list" aria-label={t('fridge.resultsLabel')}>
+              {[...found].sort(byExpiry).map((item) => (
+                <ProductCard key={item.id} item={item} {...cardHandlers} />
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+
+      {itemsQuery.isSuccess && items.length > 0 && !isSearching && (
+        <>
+          <div className="fc-seg" role="tablist" aria-label={t('fridge.viewLabel')}>
+            {(['categories', 'all'] as const).map((tab) => (
+              <button
+                key={tab}
+                id={`fridge-tab-${tab}`}
+                type="button"
+                role="tab"
+                aria-selected={view === tab}
+                aria-controls="fridge-panel"
+                tabIndex={view === tab ? 0 : -1}
+                onClick={() => setView(tab)}
+                onKeyDown={handleTabKey}
+              >
+                {tab === 'categories'
+                  ? t('fridge.tabs.categories', { count: groups.length })
+                  : t('fridge.tabs.all', { count: items.length })}
+              </button>
+            ))}
+          </div>
+
+          <div id="fridge-panel" role="tabpanel" aria-labelledby={`fridge-tab-${view}`}>
+            {view === 'all' ? (
+              <ul className="fc-fridge__list" aria-label={t('fridge.allLabel')}>
+                {[...items].sort(byExpiry).map((item) => (
+                  <ProductCard key={item.id} item={item} {...cardHandlers} />
+                ))}
+              </ul>
+            ) : (
+              <div className="fc-fridge__groups">
+                {groups.map(([slug, groupItems]) => {
+                  const isOpen = !collapsed.has(slug);
+                  const bodyId = `fridge-group-${slug}`;
+                  return (
+                    <section key={slug} className="fc-group">
+                      <h2 className="fc-group__heading">
+                        <button
+                          type="button"
+                          className="fc-group__toggle"
+                          aria-expanded={isOpen}
+                          aria-controls={bodyId}
+                          onClick={() => toggleGroup(slug)}
+                        >
+                          <span className="fc-group__name">{categoryName(t, slug)}</span>
+                          <span className="fc-group__count">
+                            {t('fridges.products', { count: groupItems.length })}
+                          </span>
+                          <NavIcon name="chevron" />
+                        </button>
+                      </h2>
+                      {isOpen && (
+                        <ul id={bodyId} className="fc-fridge__list">
+                          {groupItems.map((item) => (
+                            <ProductCard key={item.id} item={item} {...cardHandlers} />
+                          ))}
+                        </ul>
+                      )}
+                    </section>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </>
+      )}
+
+      <div className="fc-fridge__add">
+        <Link to={APP_PATHS.fridgeAdd} className="fc-btn fc-btn--primary fc-btn--block">
+          <NavIcon name="plus" />
+          {t('fridge.addProduct')}
+        </Link>
+      </div>
+
+      {toDelete && (
+        <ConfirmDialog
+          title={t('fridge.confirmDelete.title', { name: toDelete.name })}
+          text={t('fridge.confirmDelete.text')}
+          confirmLabel={t('fridge.confirmDelete.confirm')}
+          onConfirm={confirmDelete}
+          onCancel={() => setToDelete(null)}
+        />
+      )}
+
+      {removal && (
+        <UndoToast
+          message={t(`fridge.removed.${removal.messageKey}`, { name: removal.item.name })}
+          onUndo={undo}
+          onClose={closeToast}
+        />
+      )}
+    </section>
+  );
+}

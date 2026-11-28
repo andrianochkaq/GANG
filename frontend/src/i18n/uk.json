@@ -273,5 +273,134 @@
       "cheese": "Сир твердий",
       "eggs": "Яйця"
     }
+  },
+  "fridge": {
+    "title": "Що всередині",
+    "meta": "{{products}} · {{members}}",
+    "seenByYou": "бачите лише ви",
+    "seenBy_one": "бачить {{count}} учасник",
+    "seenBy_few": "бачать усі {{count}} учасники",
+    "seenBy_many": "бачать усі {{count}} учасників",
+    "seenBy_other": "бачать усі {{count}} учасника",
+    "open": "Відкрити холодильник",
+    "close": "Закрити холодильник",
+    "closeShort": "Закрити",
+    "backToFridge": "Назад до холодильника",
+    "addProduct": "Додати продукт",
+    "searchLabel": "Пошук продукту",
+    "searchPlaceholder": "Знайти продукт або категорію",
+    "results_one": "Знайдено {{count}} продукт за «{{query}}»",
+    "results_few": "Знайдено {{count}} продукти за «{{query}}»",
+    "results_many": "Знайдено {{count}} продуктів за «{{query}}»",
+    "results_other": "Знайдено {{count}} продукту за «{{query}}»",
+    "resultsLabel": "Результати пошуку",
+    "clearSearch": "Скинути пошук",
+    "viewLabel": "Перегляд",
+    "tabs": {
+      "categories_one": "Категорії · {{count}}",
+      "categories_few": "Категорії · {{count}}",
+      "categories_many": "Категорії · {{count}}",
+      "categories_other": "Категорії · {{count}}",
+      "all_one": "Усі · {{count}}",
+      "all_few": "Усі · {{count}}",
+      "all_many": "Усі · {{count}}",
+      "all_other": "Усі · {{count}}"
+    },
+    "allLabel": "Усі продукти, спершу ті, що скоро зіпсуються",
+    "loading": "Завантажуємо продукти…",
+    "loadError": "Не вдалося завантажити продукти.",
+    "actionError": "Не вдалося зберегти зміну. Спробуйте ще раз.",
+    "empty": {
+      "title": "Холодильник порожній",
+      "text": "Додайте перший продукт, і він з’явиться тут."
+    },
+    "cancel": "Скасувати",
+    "undo": "Повернути",
+    "removed": {
+      "deleted": "«{{name}}» видалено",
+      "usedUp": "«{{name}}» закінчився"
+    },
+    "confirmDelete": {
+      "title": "Видалити «{{name}}»?",
+      "text": "Продукт зникне з холодильника для всіх учасників. Одразу після цього його можна повернути.",
+      "confirm": "Видалити"
+    },
+    "card": {
+      "edit": "Редагувати: {{name}}",
+      "expiry": "Вжити:",
+      "decrease": "Зменшити кількість: {{name}}",
+      "increase": "Збільшити кількість: {{name}}",
+      "delete": "Видалити: {{name}}"
+    },
+    "expiry": {
+      "expired": "прострочено",
+      "today": "сьогодні",
+      "tomorrow": "до завтра",
+      "days_one": "{{count}} день",
+      "days_few": "{{count}} дні",
+      "days_many": "{{count}} днів",
+      "days_other": "{{count}} дня"
+    },
+    "categories": {
+      "dairy": "Молочне",
+      "meat-fish": "М’ясо та риба",
+      "vegetables": "Овочі",
+      "fruits": "Фрукти",
+      "grains-pasta": "Крупи та макарони",
+      "bakery": "Випічка",
+      "drinks": "Напої",
+      "sauces-spices": "Соуси та спеції",
+      "frozen": "Заморожене",
+      "sweets": "Солодке",
+      "other": "Інше"
+    },
+    "units": {
+      "g": "г",
+      "kg": "кг",
+      "ml": "мл",
+      "l": "л",
+      "pcs": "шт",
+      "pack": "уп"
+    },
+    "form": {
+      "addTitle": "Додати продукт",
+      "into": "У «{{name}}»",
+      "name": "Назва",
+      "namePlaceholder": "Наприклад, сир твердий",
+      "suggestions": "Підказки назв",
+      "nameRequired": "Введіть назву продукту.",
+      "category": "Категорія",
+      "quantity": "Кількість",
+      "quantityIn": "Кількість, {{unit}}",
+      "unit": "Одиниця",
+      "quantityInvalid": "Вкажіть кількість більше нуля, наприклад 200 або 1,5.",
+      "expiry": "Вжити до",
+      "date": "Дата",
+      "dateRequired": "Виберіть дату.",
+      "presets": {
+        "days3": "3 дні",
+        "week": "Тиждень",
+        "month": "Місяць",
+        "date": "Дата…"
+      },
+      "submit": "Додати в холодильник",
+      "submitMore": "Додати й ще один",
+      "added": "«{{name}}» додано. Можна вводити наступний."
+    },
+    "edit": {
+      "title": "Редагувати продукт",
+      "subtitle": "Зміни побачать усі учасники",
+      "gone": "Цього продукту вже немає в холодильнику.",
+      "useBy": "вжити {{when}}",
+      "addedByYou": "Додали ви, {{date}}",
+      "addedByMember": "Додав інший учасник, {{date}}",
+      "added": "Додано {{date}}",
+      "cook": "Що приготувати з «{{name}}»?",
+      "cookPrompt": "Що приготувати з «{{name}}»?",
+      "decreaseBy": "Зменшити на {{step}}",
+      "increaseBy": "Збільшити на {{step}}",
+      "save": "Зберегти зміни",
+      "delete": "Видалити з холодильника"
+    }
   }
 }

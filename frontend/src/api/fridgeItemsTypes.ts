@@ -1,0 +1,53 @@
+// A product in a fridge (GET /api/fridges/<id>/items/, FC-302).
+export const PRODUCT_UNITS = ['g', 'kg', 'ml', 'l', 'pcs', 'pack'] as const;
+export type ProductUnit = (typeof PRODUCT_UNITS)[number];
+
+export function isProductUnit(value: string): value is ProductUnit {
+  return (PRODUCT_UNITS as readonly string[]).includes(value);
+}
+
+export type FridgeItem = {
+  id: string;
+  name: string;
+  catalogProduct: string | null;
+  // Category slug (backend Category.slug).
+  category: string;
+  quantity: number;
+  unit: ProductUnit;
+  // ISO dates (YYYY-MM-DD), or null when not set.
+  expiresAt: string | null;
+  openedAt: string | null;
+  // The user id of whoever added it; null when that account is gone.
+  addedBy: string | null;
+  createdAt: string;
+};
+
+export type NewFridgeItem = {
+  name: string;
+  quantity: number;
+  unit: ProductUnit;
+  catalogProduct?: string | null;
+  category?: string | null;
+  expiresAt?: string | null;
+  openedAt?: string | null;
+};
+
+// The unit cannot change (FridgeItemUpdateSerializer).
+export type FridgeItemPatch = Partial<
+  Pick<FridgeItem, 'name' | 'category' | 'quantity' | 'expiresAt'>
+>;
+
+export type ConsumeResult = { removed: boolean; item: FridgeItem | null };
+
+export interface FridgeItemsApi {
+  listItems(fridgeId: string): Promise<FridgeItem[]>;
+  addItem(fridgeId: string, item: NewFridgeItem): Promise<FridgeItem>;
+  updateItem(fridgeId: string, itemId: string, patch: FridgeItemPatch): Promise<FridgeItem>;
+  consumeItem(fridgeId: string, itemId: string, amount: number): Promise<ConsumeResult>;
+  deleteItem(fridgeId: string, itemId: string): Promise<void>;
+}
+
+// NAME_MAX_LENGTH and the quantity field of the products serializers.
+export const ITEM_NAME_MAX_LENGTH = 120;
+export const MIN_ITEM_QUANTITY = 0.001;
+export const MAX_ITEM_QUANTITY = 9_999_999;

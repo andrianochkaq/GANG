@@ -10,6 +10,7 @@ export const PROFILE_PATH = '/api/me/';
 // An unknown colour (for example one added by a newer backend) falls back to
 // the default theme instead of breaking the whole app.
 const profileSchema = z.object({
+  id: z.string().optional(),
   theme_color: z
     .string()
     .transform((value): ThemeId => (isThemeId(value) ? value : DEFAULT_THEME_ID)),
@@ -23,6 +24,9 @@ export function toProfile(data: unknown): Profile {
     themeColor: parsed.theme_color,
     isOnboardingDone: parsed.is_onboarding_done,
   };
+  if (parsed.id !== undefined) {
+    profile.id = parsed.id;
+  }
   if (parsed.calories_enabled !== undefined) {
     profile.caloriesEnabled = parsed.calories_enabled;
   }
