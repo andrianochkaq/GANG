@@ -180,7 +180,6 @@ class FoodLogCreateSerializer(serializers.Serializer):
             raise serializers.ValidationError(errors)
         return attrs
 
-
     def _validate_recipe(self, attrs):
         errors = {}
         if "catalog_product" in attrs or "name" in attrs:
