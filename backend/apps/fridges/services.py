@@ -1,14 +1,24 @@
 """Fridge rules that more than one place needs."""
 
+from datetime import timedelta
+
 from django.db import transaction
 from django.db.models import Count, IntegerField, OuterRef, Subquery
 from django.db.models.functions import Coalesce
+from django.utils import timezone
 
 from apps.products.models import FridgeItem
 
-from .models import Fridge, FridgeMembership, FridgeRole, MembershipStatus
+from .models import (
+    Fridge,
+    FridgeInvite,
+    FridgeMembership,
+    FridgeRole,
+    MembershipStatus,
+)
 
 DEFAULT_FRIDGE_NAME = "Мій холодильник"
+INVITE_TTL_DAYS = 7
 
 
 @transaction.atomic
@@ -125,3 +135,93 @@ def delete_fridge(fridge):
     if other_members.exists():
         raise FridgeHasMembersError
     locked_fridge.delete()
+
+
+class InviteNotAllowedError(Exception):
+    """Only an active member of the fridge may create an invitation link."""
+
+
+class InviteUnusableError(Exception):
+    """The invitation link cannot be used to join the fridge."""
+
+
+class InviteNotFoundError(InviteUnusableError):
+    """No invitation link has this token."""
+
+
+class InviteRevokedError(InviteUnusableError):
+    """The invitation link was revoked."""
+
+
+class InviteExpiredError(InviteUnusableError):
+    """The invitation link has expired."""
+
+
+class InviteLimitReachedError(InviteUnusableError):
+    """The invitation link was already used as many times as it allows."""
+
+
+def create_invite(fridge, created_by, max_uses, expires_in_days=INVITE_TTL_DAYS):
+    """Create an invitation link; any active member of the fridge may do it.
+
+    ``expires_in_days=None`` makes a link that never expires.
+    """
+    if max_uses < 1:
+        raise ValueError("max_uses must be at least 1")
+    is_active_member = FridgeMembership.objects.filter(
+        fridge=fridge,
+        user=created_by,
+        status=MembershipStatus.ACTIVE,
+    ).exists()
+    if not is_active_member:
+        raise InviteNotAllowedError
+    expires_at = None
+    if expires_in_days is not None:
+        expires_at = timezone.now() + timedelta(days=expires_in_days)
+    return FridgeInvite.objects.create(
+        fridge=fridge,
+        created_by=created_by,
+        max_uses=max_uses,
+        expires_at=expires_at,
+    )
+
+
+def revoke_invite(invite):
+    """Revoke the link; revoking it again keeps the first time."""
+    if invite.revoked_at is None:
+        invite.revoked_at = timezone.now()
+        invite.save(update_fields=["revoked_at"])
+    return invite
+
+
+@transaction.atomic
+def redeem_invite(token, user):
+    """Make the user an active member of the fridge the link leads to.
+
+    Every join uses one place of the link. Someone who is already an active
+    member keeps their place and does not use one.
+    """
+    # The lock keeps two joins from taking the last place of a link.
+    try:
+        invite = FridgeInvite.objects.select_for_update().get(token=token)
+    except FridgeInvite.DoesNotExist:
+        raise InviteNotFoundError from None
+    membership = FridgeMembership.objects.filter(
+        fridge_id=invite.fridge_id,
+        user=user,
+    ).first()
+    if membership is not None and membership.status == MembershipStatus.ACTIVE:
+        return membership
+    if invite.is_revoked:
+        raise InviteRevokedError
+    if invite.is_expired:
+        raise InviteExpiredError
+    if not invite.has_uses_left:
+        raise InviteLimitReachedError
+    if membership is None:
+        membership = FridgeMembership(fridge_id=invite.fridge_id, user=user)
+    membership.status = MembershipStatus.ACTIVE
+    membership.save()
+    invite.use_count += 1
+    invite.save(update_fields=["use_count"])
+    return membership
