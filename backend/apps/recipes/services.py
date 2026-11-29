@@ -2,23 +2,31 @@
 
 from decimal import Decimal
 
+from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
+from django.utils import timezone
 
 from apps.chef.models import ChefMessage, ChefMessageRole
 from apps.chef.schemas import read_recipe
 from apps.fridges.models import Fridge
 from apps.products.models import ProductUnit
+from core.ai.client import is_ai_configured
 
 from .models import (
     MAX_COOK_TIME_MINUTES,
     Recipe,
     RecipeIngredient,
+    RecipePhotoRequest,
+    RecipePhotoStatus,
     RecipeSource,
     RecipeStep,
 )
+from .tasks import generate_recipe_photo
 
 MAX_NAME_LENGTH = 120
 MIN_QUANTITY = Decimal("0.001")
+DEFAULT_PHOTOS_PER_DAY = 5
 
 
 @transaction.atomic
@@ -37,6 +45,11 @@ def update_recipe(recipe, *, ingredients=None, steps=None, **fields):
     ``None`` leaves ingredients or steps as they are; an empty list clears
     them.
     """
+    if "photo_url" in fields and fields["photo_url"] != recipe.photo_url:
+        # A photo the person gave replaces a generated one, and the app must
+        # stop calling it AI-generated.
+        recipe.photo_is_ai_generated = False
+        recipe.photo_status = ""
     for field_name, value in fields.items():
         setattr(recipe, field_name, value)
     recipe.save()
@@ -165,3 +178,53 @@ def _read_quantity(quantity):
 
 
 _UNIT_BY_LABEL = {str(label).casefold(): value for value, label in ProductUnit.choices}
+
+
+class RecipeHasPhotoError(Exception):
+    """The recipe already has a photo, so none is generated."""
+
+
+@transaction.atomic
+def request_recipe_photo(recipe):
+    """Ask for a generated photo of ``recipe`` and return its photo status.
+
+    - ``pending``: a background task makes the photo (``generate_recipe_photo``).
+      Asking again while it runs changes nothing.
+    - ``limit_reached``: the user has had ``AI_RECIPE_PHOTOS_PER_DAY`` photos
+      asked for today; the recipe stays as it is.
+    - an empty status: no AI provider is set, nothing was done.
+
+    Raises ``RecipeHasPhotoError`` when the recipe has a photo.
+    """
+    if not is_ai_configured():
+        return ""
+    # The user row is locked so that two asks at once cannot pass the limit.
+    user = get_user_model().objects.select_for_update().get(pk=recipe.user_id)
+    locked = Recipe.objects.select_for_update().get(pk=recipe.pk)
+    if locked.photo_url:
+        raise RecipeHasPhotoError
+    if locked.photo_status == RecipePhotoStatus.PENDING:
+        return RecipePhotoStatus.PENDING
+    if _count_photo_requests_today(user) >= _read_photos_per_day():
+        locked.photo_status = RecipePhotoStatus.LIMIT_REACHED
+        locked.save(update_fields=["photo_status", "updated_at"])
+        return locked.photo_status
+    RecipePhotoRequest.objects.create(user=user, recipe=locked)
+    locked.photo_status = RecipePhotoStatus.PENDING
+    locked.save(update_fields=["photo_status", "updated_at"])
+    recipe_id = str(locked.pk)
+    transaction.on_commit(lambda: generate_recipe_photo.delay(recipe_id))
+    return locked.photo_status
+
+
+def _read_photos_per_day():
+    return int(getattr(settings, "AI_RECIPE_PHOTOS_PER_DAY", DEFAULT_PHOTOS_PER_DAY))
+
+
+def _count_photo_requests_today(user):
+    start_of_day = timezone.localtime().replace(
+        hour=0, minute=0, second=0, microsecond=0
+    )
+    return RecipePhotoRequest.objects.filter(
+        user=user, created_at__gte=start_of_day
+    ).count()

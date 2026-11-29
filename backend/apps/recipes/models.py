@@ -25,6 +25,29 @@ class RecipeSource(models.TextChoices):
     CHEF = "chef", "AI-кухар"
 
 
+class RecipePhotoStatus(models.TextChoices):
+    """Where the photo of a recipe stands; empty means nobody asked for one.
+
+    ``ready`` says nothing about who made the picture: see
+    ``Recipe.photo_is_ai_generated``.
+    """
+
+    PENDING = "pending", "Фото створюється"
+    READY = "ready", "Фото готове"
+    FAILED = "failed", "Не вдалося створити фото"
+    LIMIT_REACHED = "limit_reached", "Денний ліміт фото вичерпано"
+
+
+# What the app shows next to a recipe for a status that needs words.
+RECIPE_PHOTO_MESSAGES = {
+    RecipePhotoStatus.FAILED: "Не вдалося створити фото. Спробуйте ще раз.",
+    RecipePhotoStatus.LIMIT_REACHED: (
+        "Денний ліміт фото вичерпано. Рецепт збережено без фото, "
+        "спробуйте завтра."
+    ),
+}
+
+
 class Recipe(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey(
@@ -44,6 +67,12 @@ class Recipe(models.Model):
         validators=[MinValueValidator(1), MaxValueValidator(MAX_COOK_TIME_MINUTES)],
     )
     photo_url = models.URLField(max_length=500, blank=True)
+    photo_is_ai_generated = models.BooleanField(default=False)
+    photo_status = models.CharField(
+        max_length=13,
+        choices=RecipePhotoStatus.choices,
+        blank=True,
+    )
     source = models.CharField(
         max_length=4,
         choices=RecipeSource.choices,
@@ -70,6 +99,35 @@ class Recipe(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class RecipePhotoRequest(models.Model):
+    """One ask for a generated photo; the rows of a day make the daily limit.
+
+    A row stays when its recipe is deleted (``recipe`` becomes empty), so
+    deleting and saving again cannot be used to get around the limit.
+    """
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="recipe_photo_requests",
+    )
+    recipe = models.ForeignKey(
+        Recipe,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="photo_requests",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [
+            models.Index(
+                fields=["user", "created_at"], name="recipes_photo_req_user_idx"
+            ),
+        ]
 
 
 class RecipeIngredient(models.Model):
