@@ -1,4 +1,5 @@
 import uuid
+from datetime import date
 
 import pytest
 from rest_framework.test import APIClient
@@ -93,7 +94,7 @@ def test_the_status_of_another_day_has_no_drinks_of_today(user):
     response = api_client.get(WATER_URL, {"date": "2020-01-01"})
 
     assert response.status_code == 200
-    assert response.data["date"] == "2020-01-01"
+    assert response.data["date"] == date(2020, 1, 1)
     assert response.data["total_ml"] == 0
     assert response.data["is_behind"] is False
 
