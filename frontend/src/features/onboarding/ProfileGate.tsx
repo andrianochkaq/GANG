@@ -6,6 +6,7 @@ import { useThemeStore } from '../../store/themeStore';
 import { getRedirectTarget } from '../auth/useFinishLogin';
 import { ONBOARDING_COLOR_PATH } from './onboardingPaths';
 import { useProfile } from './useProfile';
+import { useUserStore } from '../../store/userStore';
 
 // Sits inside ProtectedRoute. Loads /api/me/ on every login (any device),
 // applies the saved theme, and sends an account that has not finished
@@ -20,6 +21,13 @@ export default function ProfileGate() {
   const profileQuery = useProfile();
   const profile = profileQuery.data;
   const savedThemeId = profile?.themeColor;
+  const gender = profile?.gender ?? null;
+  const setGender = useUserStore((state) => state.setGender);
+
+  // Gendered texts (the Chef's "I cooked it") follow the profile.
+  useLayoutEffect(() => {
+    setGender(gender);
+  }, [gender, setGender]);
 
   useLayoutEffect(() => {
     if (savedThemeId) {
