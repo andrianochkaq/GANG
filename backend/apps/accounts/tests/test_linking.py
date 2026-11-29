@@ -513,9 +513,7 @@ def test_after_a_merge_both_fridges_are_there_and_the_other_account_is_locked_ou
     assert stranger.get("/api/me/").status_code == 401
 
 
-def test_a_merge_brings_the_contacts_the_account_did_not_have(
-    api_client, phone_user
-):
+def test_a_merge_brings_the_contacts_the_account_did_not_have(api_client, phone_user):
     create_email_user(telegram_id=TELEGRAM_ID)
     token = start_telegram(api_client)
     confirm_login_request(token, TELEGRAM_ID)
