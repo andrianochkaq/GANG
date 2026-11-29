@@ -88,14 +88,15 @@ def test_member_creates_a_link(fridge, member):
     body = response.json()
     assert body["max_uses"] == 3
     assert body["use_count"] == 0
-    assert body["created_by"] == member.pk
+    assert body["created_by"] == str(member.pk)
     assert body["url"].endswith(f"/join/{body['token']}")
     assert FridgeInvite.objects.get(pk=body["id"]).created_by == member
 
 
 @pytest.mark.parametrize("max_uses", [0, -1, 101, "many", None])
 def test_link_with_a_bad_limit_is_refused(fridge, owner, max_uses):
-    response = client_for(owner).post(invites_url(fridge), {"max_uses": max_uses})
+    url = invites_url(fridge)
+    response = client_for(owner).post(url, {"max_uses": max_uses}, format="json")
 
     assert response.status_code == 400
     assert response.json()["code"] == "validation_error"
