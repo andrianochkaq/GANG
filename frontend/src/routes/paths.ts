@@ -11,6 +11,8 @@ export const APP_PATHS = {
   fridges: '/fridges',
   fridge: '/fridge',
   fridgeAdd: '/fridge/add',
+  // Add from a receipt photo (FC-405).
+  fridgeReceipt: '/fridge/receipt',
   recipes: '/recipes',
   health: '/health',
 } as const;
