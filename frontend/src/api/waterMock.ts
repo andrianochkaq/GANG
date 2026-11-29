@@ -1,10 +1,5 @@
 import { estimateGoalMl } from '../features/water/waterStatus';
-import type {
-  WaterApi,
-  WaterEntry,
-  WaterSettings,
-  WaterStatus,
-} from './waterTypes';
+import type { WaterApi, WaterEntry, WaterSettings, WaterStatus } from './waterTypes';
 
 const RESPONSE_DELAY_MS = 300;
 

@@ -78,9 +78,8 @@ describe('WaterPage', () => {
     fireEvent.click(screen.getByRole('switch', { name: 'Показувати в шапці' }));
 
     await waitFor(() => expect(screen.queryByRole('button', { name: /^Вода:/ })).toBeNull());
-    expect(screen.getByRole('switch', { name: 'Показувати в шапці' }).getAttribute('aria-checked')).toBe(
-      'false',
-    );
+    const toggle = screen.getByRole('switch', { name: 'Показувати в шапці' });
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
   });
 
   it('changes the goal by hand and by weight', async () => {

@@ -69,9 +69,7 @@ export function toWaterEntryAdded(data: unknown): WaterEntryAdded {
 
 export function toWaterSettings(data: unknown): WaterSettings {
   const parsed = settingsSchema.parse(data);
-  const weight = parsed.weight_kg === null || parsed.weight_kg === undefined
-    ? Number.NaN
-    : Number(parsed.weight_kg);
+  const weight = Number(parsed.weight_kg ?? Number.NaN);
   return {
     isEnabled: parsed.is_water_enabled,
     hasInHeader: parsed.has_water_in_header,

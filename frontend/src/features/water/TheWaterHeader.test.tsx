@@ -30,16 +30,17 @@ describe('TheWaterHeader', () => {
     it('shows the «behind» banner and drops it once the goal is reached', async () => {
       renderWater(<TheWaterHeader />, '/');
       expect(await screen.findByText(BANNER_TEXT)).toBeTruthy();
-      expect(screen.getByRole('link', { name: 'Додати воду' }).getAttribute('href')).toBe('/water');
+      const link = screen.getByRole('link', { name: 'Додати воду' });
+      expect(link.getAttribute('href')).toBe('/water');
 
       const totals = ['0,25', '0,5', '0,75', '1'];
       for (const total of totals) {
         fireEvent.click(screen.getByRole('button', { name: PILL_NAME }));
-        await waitFor(() =>
-          expect(screen.getByRole('button', { name: PILL_NAME }).getAttribute('aria-label')).toContain(
-            `Вода: ${total} з 1`,
-          ),
-        );
+        const label = `Вода: ${total} з 1`;
+        await waitFor(() => {
+          const pill = screen.getByRole('button', { name: PILL_NAME });
+          expect(pill.getAttribute('aria-label')).toContain(label);
+        });
       }
 
       await waitFor(() => expect(screen.queryByText(BANNER_TEXT)).toBeNull());
