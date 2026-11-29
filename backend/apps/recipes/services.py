@@ -152,7 +152,8 @@ def _build_ingredient(ingredient):
     unit = _UNIT_BY_LABEL.get((unit_label or "").strip().casefold())
     if unit is not None:
         return {"name": name, "quantity": quantity, "unit": unit}
-    amount = f"{quantity.normalize():f} {unit_label}".replace(".", ",").strip()
+    number = f"{quantity.normalize():f}".replace(".", ",")
+    amount = f"{number} {unit_label or ''}".strip()
     return {"name": f"{name}, {amount}"[:MAX_NAME_LENGTH]}
 
 

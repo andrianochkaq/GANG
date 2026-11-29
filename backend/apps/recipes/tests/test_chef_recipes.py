@@ -113,6 +113,15 @@ def test_an_unknown_unit_stays_in_the_name_without_an_amount(owner, message):
     assert name == "олія, 2 ст. л."
 
 
+def test_a_fraction_with_an_unknown_unit_gets_a_decimal_comma(owner, conversation):
+    ingredient = {"name": "олія", "quantity": 1.5, "unit": "ст. л.", "in_fridge": True}
+    message = make_message(conversation, [build_card(ingredients=[ingredient])])
+
+    recipe, _ = save_chef_recipe(owner, message.pk, 0)
+
+    assert ingredients_of(recipe)[0][0] == "олія, 1,5 ст. л."
+
+
 def test_saving_the_same_recipe_twice_returns_the_first_copy(owner, message):
     first, first_is_new = save_chef_recipe(owner, message.pk, 0)
     second, second_is_new = save_chef_recipe(owner, message.pk, 0)
