@@ -87,6 +87,13 @@ class Recipe(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        indexes = [
+            # The list of my recipes, the newest first.
+            models.Index(
+                fields=["user", "-created_at", "-id"],
+                name="recipes_recipe_user_recent",
+            ),
+        ]
         constraints = [
             models.UniqueConstraint(
                 fields=["chef_message", "chef_recipe_index"],

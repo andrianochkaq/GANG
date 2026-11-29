@@ -234,6 +234,16 @@ class FridgeItem(models.Model):
                 name="fridge_item_name_trgm",
                 opclasses=["gin_trgm_ops"],
             ),
+            # The list of a fridge: filter by fridge, page by name.
+            models.Index(
+                fields=["fridge", "name", "id"],
+                name="fridge_item_fridge_name",
+            ),
+            # Use First and expiry reminders look at one fridge by date.
+            models.Index(
+                fields=["fridge", "expires_at"],
+                name="fridge_item_fridge_expiry",
+            ),
         ]
         constraints = [
             models.CheckConstraint(
@@ -282,6 +292,18 @@ class StockMovement(models.Model):
 
     class Meta:
         ordering = ["-at", "-id"]
+        indexes = [
+            # The activity list: the newest changes of one fridge.
+            models.Index(
+                fields=["fridge", "-at", "-id"],
+                name="stock_move_fridge_recent",
+            ),
+            # The latest change of each item on the list of items.
+            models.Index(
+                fields=["item", "-at", "-id"],
+                name="stock_move_item_recent",
+            ),
+        ]
         constraints = [
             models.CheckConstraint(
                 condition=models.Q(quantity_after__gte=0),
