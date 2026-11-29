@@ -21,6 +21,7 @@ import HomePage from '../features/home/HomePage';
 import FridgeSwitcher from '../features/fridges/FridgeSwitcher';
 import NotFoundPage from '../features/placeholder/NotFoundPage';
 import PlaceholderPage from '../features/placeholder/PlaceholderPage';
+import ChefPage from '../features/chef/ChefPage';
 import ReceiptPage from '../features/receipts/ReceiptPage';
 import ShoppingPage from '../features/shopping/ShoppingPage';
 import { APP_PATHS } from './paths';
@@ -56,7 +57,7 @@ export const routes: RouteObject[] = [
                 path: APP_PATHS.home,
                 element: <HomePage />,
               },
-              { path: APP_PATHS.chef, element: <PlaceholderPage titleKey="shell.nav.chef" /> },
+              { path: APP_PATHS.chef, element: <ChefPage /> },
               {
                 path: APP_PATHS.calories,
                 element: <PlaceholderPage titleKey="shell.nav.calories" />,

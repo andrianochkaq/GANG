@@ -18,6 +18,8 @@ const profileSchema = z.object({
     .transform((value): ThemeId => (isThemeId(value) ? value : DEFAULT_THEME_ID)),
   is_onboarding_done: z.boolean(),
   calories_enabled: z.boolean().optional(),
+  // "unset" (or anything new) gives the neutral forms.
+  gender: z.string().nullable().optional(),
 });
 
 export function toProfile(data: unknown): Profile {
@@ -34,6 +36,9 @@ export function toProfile(data: unknown): Profile {
   }
   if (parsed.nickname) {
     profile.nickname = parsed.nickname;
+  }
+  if (parsed.gender === 'female' || parsed.gender === 'male') {
+    profile.gender = parsed.gender;
   }
   if (parsed.calories_enabled !== undefined) {
     profile.caloriesEnabled = parsed.calories_enabled;

@@ -1,5 +1,5 @@
 // Routes of the logged-in app (FC-203). Screens are placeholders until
-// their tickets land: AI Chef FC-504, calories FC-605,
+// their tickets land: calories FC-605,
 // profile FC-607, shopping FC-402, fridge list FC-206, recipes FC-803.
 // fridge, fridgeAdd and fridgeItem are the open fridge (FC-304).
 export const APP_PATHS = {

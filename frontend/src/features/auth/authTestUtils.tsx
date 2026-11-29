@@ -15,7 +15,7 @@ function AppRoutes({ locationRef }: { locationRef: LocationRef }) {
 // Renders the app's real routes at a given URL. A MemoryRouter instead of a
 // data router: jsdom's AbortSignal does not fit Node's fetch Request.
 // Tests mock ../../api/auth with the in-memory auth API.
-export function renderAppAt(entry: string) {
+export function renderAppAt(entry: string | Partial<Location>) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
