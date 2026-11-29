@@ -6,6 +6,9 @@ in the bot, ``confirm_login_request`` ties the request to their Telegram
 id. The browser polls ``read_login_result`` and receives the account
 once, and only while the request is younger than ``LOGIN_TTL_MINUTES``.
 Every refusal is a ``TelegramLoginError`` subclass.
+
+A signed-in user adds Telegram the same way: ``start_login_request`` with
+``linking_user``, the same bot confirmation, and ``read_link_result``.
 """
 
 import secrets
@@ -39,11 +42,16 @@ class TelegramLoginAlreadyConfirmedError(TelegramLoginError):
     """Somebody has already pressed "Confirm" for this request."""
 
 
-def start_login_request():
-    """Create a request that is valid for ``LOGIN_TTL_MINUTES``."""
+def start_login_request(linking_user=None):
+    """Create a request that is valid for ``LOGIN_TTL_MINUTES``.
+
+    With ``linking_user`` the request adds Telegram to that account; it can
+    only be read by ``read_link_result`` and never signs anyone in.
+    """
     now = _get_current_time()
     return TelegramLoginRequest.objects.create(
         token=secrets.token_urlsafe(TOKEN_BYTES),
+        linking_user=linking_user,
         created_at=now,
         expires_at=now + timedelta(minutes=LOGIN_TTL_MINUTES),
     )
@@ -79,6 +87,9 @@ def read_login_result(token):
     """
     with transaction.atomic():
         login_request = _get_login_request(token, lock=True)
+        if login_request.linking_user_id is not None:
+            # A request made to add Telegram to an account is not a login.
+            raise TelegramLoginNotFoundError()
         _check_not_expired(login_request)
         if login_request.telegram_id is None:
             return None
@@ -86,6 +97,24 @@ def read_login_result(token):
         login_request.is_used = True
         login_request.save(update_fields=["is_used"])
     return result
+
+
+def read_link_result(token, user):
+    """Return the confirmed Telegram id once, or ``None`` while unconfirmed.
+
+    Only the user who started the request may read it; for anybody else it
+    does not exist. The request is used up when the id is handed out.
+    """
+    with transaction.atomic():
+        login_request = _get_login_request(token, lock=True)
+        if login_request.linking_user_id != user.pk:
+            raise TelegramLoginNotFoundError()
+        _check_not_expired(login_request)
+        if login_request.telegram_id is None:
+            return None
+        login_request.is_used = True
+        login_request.save(update_fields=["is_used"])
+    return login_request.telegram_id
 
 
 def get_or_create_telegram_user(telegram_id):

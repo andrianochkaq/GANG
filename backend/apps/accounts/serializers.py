@@ -269,6 +269,46 @@ class TelegramLoginStatusSerializer(serializers.Serializer):
     is_new_user = serializers.BooleanField(required=False)
 
 
+class LinkEmailCodeRequestSerializer(EmailRegisterSerializer):
+    """The email to add and the password it will sign in with."""
+
+
+class LinkEmailSerializer(LinkEmailCodeRequestSerializer):
+    """The email, its password and the code that was sent to the email."""
+
+    code = serializers.RegexField(
+        regex=rf"^[0-9]{{{CODE_LENGTH}}}$",
+        error_messages={"invalid": f"Введіть код із {CODE_LENGTH} цифр."},
+    )
+
+
+class MergeSerializer(serializers.Serializer):
+    """The token of an agreed merge; a password only for a new email login."""
+
+    merge_token = serializers.CharField(max_length=1024)
+    password = serializers.CharField(
+        max_length=128,
+        write_only=True,
+        required=False,
+        trim_whitespace=False,
+    )
+
+
+class TelegramLinkStatusSerializer(serializers.Serializer):
+    """``pending`` until confirmed; then the account with Telegram added."""
+
+    status = serializers.ChoiceField(choices=["pending", "confirmed"])
+
+
+class MergeRequiredSerializer(serializers.Serializer):
+    """The contact belongs to another account; the token agrees to merge."""
+
+    code = serializers.CharField()
+    detail = serializers.CharField()
+    merge_token = serializers.CharField()
+    expires_in_seconds = serializers.IntegerField()
+
+
 class ApiErrorSerializer(serializers.Serializer):
     """The error body every endpoint returns (docs/architecture.md, 5.4)."""
 

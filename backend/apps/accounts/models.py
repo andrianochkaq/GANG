@@ -87,6 +87,8 @@ class CodePurpose(models.TextChoices):
     EMAIL_VERIFICATION = "email_verification", "Підтвердження email"
     PHONE_LOGIN = "phone_login", "Вхід за телефоном"
     TELEGRAM_LOGIN = "telegram_login", "Вхід через Telegram"
+    EMAIL_LINK = "email_link", "Додавання email"
+    PHONE_LINK = "phone_link", "Додавання телефону"
 
 
 class UserManager(BaseUserManager):
@@ -330,6 +332,15 @@ class TelegramLoginRequest(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     token = models.CharField(max_length=64, unique=True)
+    # Set when a signed-in user adds Telegram to their account. Such a
+    # request never signs anyone in and never creates an account.
+    linking_user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
     # Set when the person presses "Confirm" in the bot.
     telegram_id = models.BigIntegerField(null=True, blank=True)
     confirmed_at = models.DateTimeField(null=True, blank=True)
