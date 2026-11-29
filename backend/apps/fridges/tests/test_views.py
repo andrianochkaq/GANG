@@ -247,12 +247,14 @@ def test_owner_deletes_a_fridge_without_other_members(owner, fridge):
     assert "Дача" not in listed_names(owner)
 
 
-def test_owner_cannot_delete_a_fridge_with_other_members(owner, fridge, member):
+def test_owner_deleting_a_fridge_with_members_hands_it_over(owner, fridge, member):
     response = client_for(owner).delete(detail_url(fridge.pk))
 
-    assert response.status_code == 409
-    assert response.json()["code"] == "fridge_has_members"
-    assert Fridge.objects.filter(pk=fridge.pk).exists()
+    assert response.status_code == 204
+    fridge.refresh_from_db()
+    assert fridge.owner == member
+    assert "Дача" not in listed_names(owner)
+    assert "Дача" in listed_names(member)
 
 
 def test_pending_request_does_not_stop_the_owner_from_deleting(owner, fridge):
@@ -290,12 +292,20 @@ def test_member_leaves_and_the_fridge_leaves_their_list(member, fridge):
     assert client_for(member).get(detail_url(fridge.pk)).status_code == 404
 
 
-def test_owner_cannot_leave(owner, fridge):
+def test_owner_leaves_and_the_fridge_goes_to_a_member(owner, fridge, member):
     response = client_for(owner).post(f"{detail_url(fridge.pk)}leave/")
 
-    assert response.status_code == 409
-    assert response.json()["code"] == "owner_cannot_leave"
-    assert "Дача" in listed_names(owner)
+    assert response.status_code == 204
+    fridge.refresh_from_db()
+    assert fridge.owner == member
+    assert "Дача" not in listed_names(owner)
+
+
+def test_owner_leaving_alone_deletes_the_fridge(owner, fridge):
+    response = client_for(owner).post(f"{detail_url(fridge.pk)}leave/")
+
+    assert response.status_code == 204
+    assert not Fridge.objects.filter(pk=fridge.pk).exists()
 
 
 def test_stranger_cannot_leave_a_fridge(fridge):

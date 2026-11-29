@@ -36,7 +36,6 @@ from .serializers import (
     MemberSerializer,
 )
 from .services import (
-    FridgeHasMembersError,
     InviteExpiredError,
     InviteLimitReachedError,
     InviteNotFoundError,
@@ -47,7 +46,6 @@ from .services import (
     JoinRequestNotFoundError,
     MemberNotFoundError,
     OwnerCannotBeRemovedError,
-    OwnerCannotLeaveError,
     annotate_fridge_summary,
     approve_join_request,
     create_fridge,
@@ -124,45 +122,25 @@ class FridgeViewSet(
         return self._build_fridge_response(fridge, status.HTTP_200_OK)
 
     @extend_schema(
-        responses={
-            204: None,
-            403: ApiErrorSerializer,
-            409: ApiErrorSerializer,
-        },
-        summary="Delete a fridge that has no other members (owner only)",
+        responses={204: None, 403: ApiErrorSerializer},
+        summary="Delete a fridge (owner only); it stays for other active members",
     )
     def destroy(self, request, fridge_id):
         fridge = self.get_object()
         if fridge.owner_id != request.user.pk:
             return _build_owner_only_response()
-        try:
-            delete_fridge(fridge)
-        except FridgeHasMembersError:
-            return build_error_response(
-                "fridge_has_members",
-                "У холодильнику є інші учасники. "
-                "Видалити його можна, коли вони його залишать.",
-                status.HTTP_409_CONFLICT,
-            )
+        delete_fridge(fridge)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
     @extend_schema(
         request=None,
-        responses={204: None, 409: ApiErrorSerializer},
-        summary="Leave a fridge (a member; the owner cannot)",
+        responses={204: None},
+        summary="Leave a fridge; an owner hands it to the longest-standing member",
     )
     @action(detail=True, methods=["post"], url_path="leave")
     def leave(self, request, fridge_id):
         fridge = self.get_object()
-        try:
-            leave_fridge(request.user, fridge)
-        except OwnerCannotLeaveError:
-            return build_error_response(
-                "owner_cannot_leave",
-                "Власник не може залишити холодильник. "
-                "Видаліть його, коли в ньому нікого не залишиться.",
-                status.HTTP_409_CONFLICT,
-            )
+        leave_fridge(request.user, fridge)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
     @extend_schema(
