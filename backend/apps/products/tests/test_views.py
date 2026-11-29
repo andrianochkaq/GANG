@@ -145,6 +145,10 @@ def test_list_shows_the_fields_of_an_item(fridge, owner, milk):
         "expires_at",
         "opened_at",
         "added_by",
+        "added_by_name",
+        "last_changed_by",
+        "last_changed_by_name",
+        "last_changed_at",
         "created_at",
     }
     assert item["id"] == str(milk.pk)
