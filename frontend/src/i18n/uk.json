@@ -630,7 +630,6 @@
       "cooked": "Страву приготовано",
       "cooked_female": "Я приготувала",
       "cooked_male": "Я приготував",
-      "cookedDone": "Смачного! Записали, що «{{title}}» приготовано.",
       "otherIdea": "Інша ідея"
     },
     "missing": {
@@ -668,5 +667,34 @@
       "g": "гр",
       "pcs": "штук"
     }
+  },
+  "cooked": {
+    "question": "Ви це готували?",
+    "question_female": "Ти це готувала?",
+    "question_male": "Ти це готував?",
+    "yes": "Так",
+    "no": "Ні",
+    "writeOffQuestion": "Списати продукти з холодильника?",
+    "mode": {
+      "all": "Усі",
+      "partial": "Частково",
+      "none": "Ні"
+    },
+    "itemsLabel": "Що списати",
+    "noAmount": "кількість не вказана",
+    "notFromFridge": "не з холодильника",
+    "amountLabel": "Скільки списати: {{name}}, {{unit}}",
+    "amountError": "Вкажіть число, не більше {{max}}.",
+    "writeOff_one": "Списати {{count}} продукт",
+    "writeOff_few": "Списати {{count}} продукти",
+    "writeOff_many": "Списати {{count}} продуктів",
+    "writeOff_other": "Списати {{count}} продукту",
+    "done": "Готово",
+    "writtenOff_one": "Списано {{count}} продукт.",
+    "writtenOff_few": "Списано {{count}} продукти.",
+    "writtenOff_many": "Списано {{count}} продуктів.",
+    "writtenOff_other": "Списано {{count}} продукту.",
+    "undoError": "Не вдалося повернути продукти: минуло 10 секунд.",
+    "ok": "Зрозуміло"
   }
 }

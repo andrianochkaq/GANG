@@ -5,6 +5,8 @@ import { apiClient } from './client';
 import type {
   ConsumeResult,
   FridgeItem,
+  ProductUnit,
+  WriteOff,
   FridgeItemPatch,
   FridgeItemsApi,
   NewFridgeItem,
@@ -14,6 +16,10 @@ import { fridgePath } from './fridgesHttp';
 
 export function itemsPath(fridgeId: string): string {
   return `${fridgePath(fridgeId)}items/`;
+}
+
+export function writeOffPath(fridgeId: string): string {
+  return `${fridgePath(fridgeId)}write-off/`;
 }
 
 export function useFirstPath(fridgeId: string): string {
@@ -156,4 +162,55 @@ export const httpFridgeItemsApi: FridgeItemsApi = {
       return data.items.map(toFridgeItem);
     });
   },
+  writeOff(fridgeId, lines, reason) {
+    return call(async () => {
+      const response = await apiClient.post(writeOffPath(fridgeId), {
+        reason,
+        items: lines.map((line) => ({
+          item: line.item,
+          amount: toQuantityText(line.amount),
+          ...(line.unit ? { unit: line.unit } : {}),
+        })),
+      });
+      return toWriteOff(response.data);
+    });
+  },
+  undoWriteOff(fridgeId, writeOffId) {
+    return call(async () => {
+      const response = await apiClient.post(
+        `${writeOffPath(fridgeId)}${encodeURIComponent(writeOffId)}/undo/`,
+      );
+      const data = z.object({ items: z.array(z.unknown()) }).parse(response.data);
+      return data.items.map(toFridgeItem);
+    });
+  },
 };
+
+const writeOffSchema = z.object({
+  id: z.string(),
+  undo_until: z.string(),
+  lines: z.array(
+    z.object({
+      item: z.string(),
+      name: z.string(),
+      quantity: z.union([z.string(), z.number()]).transform(Number),
+      unit: z.string().refine(isProductUnit),
+      is_item_removed: z.boolean(),
+    }),
+  ),
+});
+
+export function toWriteOff(data: unknown): WriteOff {
+  const parsed = writeOffSchema.parse(data);
+  return {
+    id: parsed.id,
+    undoUntil: parsed.undo_until,
+    lines: parsed.lines.map((line) => ({
+      item: line.item,
+      name: line.name,
+      quantity: line.quantity,
+      unit: line.unit as ProductUnit,
+      isItemRemoved: line.is_item_removed,
+    })),
+  };
+}

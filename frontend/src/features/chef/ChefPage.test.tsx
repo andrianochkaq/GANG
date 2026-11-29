@@ -153,15 +153,13 @@ describe('ChefPage', () => {
     expect(within(card).getByText('5 г цукру ≈ 1 чайна ложка')).toBeTruthy();
   });
 
-  it('uses the gendered «cooked» button and marks the recipe', async () => {
-    const answerView = vi.spyOn(chefApi, 'answerRecipeView');
+  it('opens «Ти це готувала?» with «Так» picked from the gendered button', async () => {
     const card = await askForRecipe();
     fireEvent.click(within(card).getByRole('button', { name: 'Я приготувала' }));
-    expect(await within(card).findByText(/Смачного!/)).toBeTruthy();
-    expect(answerView).toHaveBeenCalledWith(expect.any(String), true);
-    expect(
-      (within(card).getByRole('button', { name: 'Я приготувала' }) as HTMLButtonElement).disabled,
-    ).toBe(true);
+    const dialog = await screen.findByRole('dialog', { name: 'Ти це готувала?' });
+    expect((within(dialog).getByRole('radio', { name: 'Так' }) as HTMLInputElement).checked).toBe(
+      true,
+    );
   });
 
   it('says «Я приготував» for a male profile and the neutral form without one', async () => {

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { chefApi } from '../../api/chef';
 import type { ChefConversation, ChefMessage } from '../../api/chefTypes';
 import { fridgeQueryKey } from '../fridges/useFridges';
+import { useCookedPromptStore } from './cookedPromptStore';
 
 export function chefKey(fridgeId: string, ...parts: readonly unknown[]) {
   return fridgeQueryKey(fridgeId, 'chef', ...parts);
@@ -111,12 +112,13 @@ export function useSendChefMessage(fridgeId: string) {
   });
 }
 
-// The "I cooked it" button: the recipe is marked as cooked.
-export function useMarkCooked() {
+// The "I cooked it" button: the recipe view (made when the answer came)
+// is fetched again and "Did you cook this?" opens with yes picked.
+export function useCookedButton() {
+  const ask = useCookedPromptStore((state) => state.ask);
   return useMutation({
-    mutationFn: async ({ messageId, recipeIndex }: { messageId: string; recipeIndex: number }) => {
-      const view = await chefApi.recordRecipeView(messageId, recipeIndex);
-      return chefApi.answerRecipeView(view.id, true);
-    },
+    mutationFn: ({ messageId, recipeIndex }: { messageId: string; recipeIndex: number }) =>
+      chefApi.recordRecipeView(messageId, recipeIndex),
+    onSuccess: (view) => ask({ view, isCooked: true }),
   });
 }

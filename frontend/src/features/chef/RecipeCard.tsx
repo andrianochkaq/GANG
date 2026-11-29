@@ -7,7 +7,6 @@ import { amountText, hasMissing } from './chefFormat';
 
 type RecipeCardProps = {
   recipe: ChefRecipe;
-  isCooked: boolean;
   isMarkingCooked: boolean;
   addedNote: string | null;
   onCooked: () => void;
@@ -20,7 +19,6 @@ type RecipeCardProps = {
 // measure, steps, and what to do next.
 export default function RecipeCard({
   recipe,
-  isCooked,
   isMarkingCooked,
   addedNote,
   onCooked,
@@ -127,7 +125,7 @@ export default function RecipeCard({
         <button
           type="button"
           className="fc-btn fc-btn--primary"
-          disabled={isCooked || isMarkingCooked}
+          disabled={isMarkingCooked}
           onClick={onCooked}
         >
           {tg('chef.recipe.cooked')}
@@ -136,11 +134,6 @@ export default function RecipeCard({
           {t('chef.recipe.otherIdea')}
         </button>
       </div>
-      {isCooked && (
-        <p className="fc-recipe__done" role="status">
-          {t('chef.recipe.cookedDone', { title: recipe.title })}
-        </p>
-      )}
     </article>
   );
 }

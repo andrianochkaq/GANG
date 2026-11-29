@@ -119,20 +119,39 @@ export function createMockChefApi(delayMs = RESPONSE_DELAY_MS): ChefApi {
         (row) => row.message === messageId && row.recipeIndex === recipeIndex,
       );
       if (existing) return { ...existing };
+      const conversation = [...conversations.values()].find((row) =>
+        row.messages.some((message) => message.id === messageId),
+      );
+      const recipe =
+        conversation?.messages.find((message) => message.id === messageId)?.recipes[recipeIndex] ??
+        null;
+      if (!conversation || !recipe) throw new AuthApiError('recipe_not_found', { status: 404 });
       const view: ChefRecipeView = {
         id: newId(),
         message: messageId,
+        fridge: conversation.fridge,
         recipeIndex,
-        title: text('recipeTitle'),
+        title: recipe.title,
+        recipe,
         isCooked: null,
       };
       views.set(view.id, view);
       return { ...view };
     },
+    async listPendingRecipeViews() {
+      await wait(delayMs / 3);
+      return [...views.values()]
+        .filter((view) => view.isCooked === null)
+        .reverse()
+        .map((view) => ({ ...view }));
+    },
     async answerRecipeView(recipeViewId, isCooked) {
       await wait(delayMs / 3);
       const view = views.get(recipeViewId);
       if (!view) throw new AuthApiError('unknown', { status: 404 });
+      if (view.isCooked !== null) {
+        throw new AuthApiError('recipe_already_answered', { status: 400 });
+      }
       const answered = { ...view, isCooked };
       views.set(recipeViewId, answered);
       return { ...answered };

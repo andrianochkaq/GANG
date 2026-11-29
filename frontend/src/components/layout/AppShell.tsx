@@ -1,5 +1,6 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 
+import CookedPromptHost from '../../features/chef/CookedPromptHost';
 import { useProfile } from '../../features/onboarding/useProfile';
 import { APP_PATHS } from '../../routes/paths';
 import BottomNav from './BottomNav';
@@ -34,6 +35,7 @@ export default function AppShell() {
           <BottomNav items={items} />
         </div>
       )}
+      <CookedPromptHost />
     </div>
   );
 }

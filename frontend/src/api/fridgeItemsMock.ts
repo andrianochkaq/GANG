@@ -1,4 +1,11 @@
-import type { FridgeItem, FridgeItemsApi, NewFridgeItem } from './fridgeItemsTypes';
+import { AuthApiError } from './authErrors';
+import type {
+  FridgeItem,
+  FridgeItemsApi,
+  NewFridgeItem,
+  ProductUnit,
+  WriteOff,
+} from './fridgeItemsTypes';
 
 // In-memory stand-in for /api/fridges/<id>/items/, switched on with
 // VITE_AUTH_MOCK=true. Rows are kept per fridge.
@@ -6,6 +13,25 @@ const RESPONSE_DELAY_MS = 200;
 
 let itemsByFridge = new Map<string, FridgeItem[]>();
 let nextId = 1;
+// Each write-off keeps the rows as they were, for undo.
+let writeOffs = new Map<string, { fridgeId: string; before: FridgeItem[]; until: number }>();
+const WRITE_OFF_UNDO_MS = 10_000;
+
+// g and kg, ml and l convert; other pairs do not.
+const UNIT_FACTORS: Partial<Record<ProductUnit, [string, number]>> = {
+  g: ['mass', 1],
+  kg: ['mass', 1000],
+  ml: ['volume', 1],
+  l: ['volume', 1000],
+};
+
+function convert(amount: number, from: ProductUnit, to: ProductUnit): number | null {
+  if (from === to) return amount;
+  const source = UNIT_FACTORS[from];
+  const target = UNIT_FACTORS[to];
+  if (!source || !target || source[0] !== target[0]) return null;
+  return (amount * source[1]) / target[1];
+}
 
 function wait(delayMs: number): Promise<void> {
   return delayMs > 0 ? new Promise((resolve) => setTimeout(resolve, delayMs)) : Promise.resolve();
@@ -43,6 +69,7 @@ function tierOf(item: FridgeItem, today: string, soon: string): number {
 }
 
 export function resetFridgeItemsMock(seed: Record<string, FridgeItem[]> = {}): void {
+  writeOffs = new Map();
   itemsByFridge = new Map(
     Object.entries(seed).map(([id, list]) => [id, list.map((row) => ({ ...row }))]),
   );
@@ -143,6 +170,56 @@ export function createMockFridgeItemsApi(delayMs = RESPONSE_DELAY_MS): FridgeIte
           return 0;
         })
         .slice(0, 50);
+    },
+    async writeOff(fridgeId, lines) {
+      await wait(delayMs);
+      const before = rows(fridgeId).map((row) => ({ ...row }));
+      let next = rows(fridgeId).map((row) => ({ ...row }));
+      const done: WriteOff['lines'] = [];
+      lines.forEach((line, position) => {
+        const item = next.find((row) => row.id === line.item);
+        const field = `items.${position}`;
+        if (!item) {
+          throw new AuthApiError('item_not_found', { status: 400, detail: field });
+        }
+        const amount = convert(line.amount, line.unit ?? item.unit, item.unit);
+        if (amount === null) {
+          throw new AuthApiError('unit_conversion', { status: 400, detail: field });
+        }
+        const left = Math.round((item.quantity - amount) * 1000) / 1000;
+        if (left < 0) {
+          throw new AuthApiError('quantity_negative', { status: 400, detail: field });
+        }
+        done.push({
+          item: item.id,
+          name: item.name,
+          quantity: Math.round(amount * 1000) / 1000,
+          unit: item.unit,
+          isItemRemoved: left === 0,
+        });
+        next =
+          left === 0
+            ? next.filter((row) => row.id !== item.id)
+            : next.map((row) => (row.id === item.id ? { ...row, quantity: left } : row));
+      });
+      itemsByFridge.set(fridgeId, next);
+      const id = newId();
+      const until = Date.now() + WRITE_OFF_UNDO_MS;
+      writeOffs.set(id, { fridgeId, before, until });
+      return { id, undoUntil: new Date(until).toISOString(), lines: done };
+    },
+    async undoWriteOff(fridgeId, writeOffId) {
+      await wait(delayMs);
+      const record = writeOffs.get(writeOffId);
+      if (!record || record.fridgeId !== fridgeId) {
+        throw new AuthApiError('write_off_not_found', { status: 404 });
+      }
+      if (Date.now() > record.until) {
+        throw new AuthApiError('write_off_undo_expired', { status: 400 });
+      }
+      writeOffs.delete(writeOffId);
+      itemsByFridge.set(fridgeId, record.before);
+      return record.before.map((row) => ({ ...row }));
     },
   };
 }
