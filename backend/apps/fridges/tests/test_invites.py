@@ -1,5 +1,7 @@
 from datetime import timedelta
 
+from unittest.mock import patch
+
 import pytest
 from django.db import IntegrityError, transaction
 from django.utils import timezone
@@ -22,6 +24,7 @@ from apps.fridges.services import (
     create_fridge,
     create_invite,
     redeem_invite,
+    reject_join_request,
     revoke_invite,
 )
 
@@ -116,7 +119,7 @@ def test_database_refuses_a_counter_above_the_limit(fridge, owner):
 
 
 def test_limit_of_two_lets_two_people_join_and_refuses_the_third(fridge, owner):
-    invite = create_invite(fridge, owner, max_uses=2)
+    invite = create_invite(fridge, owner, max_uses=2, expires_in_days=None)
     first, second, third = make_user("olga"), make_user("petro"), make_user("ivan")
 
     redeem_invite(invite.token, first)
@@ -130,15 +133,105 @@ def test_limit_of_two_lets_two_people_join_and_refuses_the_third(fridge, owner):
     assert not FridgeMembership.objects.filter(fridge=fridge, user=third).exists()
 
 
-def test_joining_makes_the_user_an_active_member(fridge, owner):
-    invite = create_invite(fridge, owner, max_uses=1)
+def test_joining_makes_a_pending_request_tied_to_the_link(fridge, owner):
+    invite = create_invite(fridge, owner, max_uses=2)
     guest = make_user("olga")
 
     membership = redeem_invite(invite.token, guest)
 
+    invite.refresh_from_db()
     assert membership.fridge == fridge
-    assert membership.status == MembershipStatus.ACTIVE
-    assert Fridge.objects.visible_to(guest).filter(pk=fridge.pk).exists()
+    assert membership.status == MembershipStatus.PENDING
+    assert membership.invite == invite
+    assert invite.use_count == 1
+    assert not Fridge.objects.visible_to(guest).filter(pk=fridge.pk).exists()
+
+
+def test_using_the_last_place_gives_the_creator_a_fresh_link(fridge, owner):
+    member = make_user("olga")
+    add_member(fridge, member)
+    invite = create_invite(fridge, member, max_uses=2)
+
+    redeem_invite(invite.token, make_user("petro"))
+    assert FridgeInvite.objects.filter(fridge=fridge).count() == 1
+    redeem_invite(invite.token, make_user("ivan"))
+
+    fresh = FridgeInvite.objects.exclude(pk=invite.pk).get()
+    assert fresh.fridge == fridge
+    assert fresh.created_by == member
+    assert fresh.max_uses == 2
+    assert fresh.use_count == 0
+    assert fresh.is_valid
+
+
+def test_no_fresh_link_while_places_are_left(fridge, owner):
+    invite = create_invite(fridge, owner, max_uses=2)
+
+    redeem_invite(invite.token, make_user("olga"))
+
+    assert FridgeInvite.objects.filter(fridge=fridge).count() == 1
+
+
+def test_fresh_link_of_a_link_without_expiry_never_expires(fridge, owner):
+    invite = create_invite(fridge, owner, max_uses=1, expires_in_days=None)
+
+    redeem_invite(invite.token, make_user("olga"))
+
+    fresh = FridgeInvite.objects.exclude(pk=invite.pk).get()
+    assert fresh.expires_at is None
+
+
+def test_creator_who_left_gets_no_fresh_link(fridge, owner):
+    member = make_user("olga")
+    membership = add_member(fridge, member)
+    invite = create_invite(fridge, member, max_uses=1)
+    membership.delete()
+
+    redeem_invite(invite.token, make_user("petro"))
+
+    assert FridgeInvite.objects.filter(fridge=fridge).count() == 1
+
+
+def test_creator_is_notified_of_a_new_request(
+    fridge, owner, django_capture_on_commit_callbacks
+):
+    invite = create_invite(fridge, owner, max_uses=2)
+    guest = make_user("olga")
+
+    with patch("apps.fridges.services.send_notification") as send:
+        with django_capture_on_commit_callbacks(execute=True):
+            redeem_invite(invite.token, guest)
+
+    send.delay.assert_called_once()
+    user_id, title, body = send.delay.call_args.args
+    assert user_id == owner.pk
+    assert "olga" in body
+    assert "Дача" in body
+
+
+def test_a_broken_queue_does_not_fail_the_join(
+    fridge, owner, django_capture_on_commit_callbacks
+):
+    invite = create_invite(fridge, owner, max_uses=1)
+
+    with patch("apps.fridges.services.send_notification") as send:
+        send.delay.side_effect = RuntimeError("broker is down")
+        with django_capture_on_commit_callbacks(execute=True):
+            membership = redeem_invite(invite.token, make_user("olga"))
+
+    assert membership.status == MembershipStatus.PENDING
+
+
+def test_asking_twice_uses_one_place(fridge, owner):
+    invite = create_invite(fridge, owner, max_uses=3)
+    guest = make_user("olga")
+
+    first = redeem_invite(invite.token, guest)
+    second = redeem_invite(invite.token, guest)
+
+    invite.refresh_from_db()
+    assert first.pk == second.pk
+    assert invite.use_count == 1
 
 
 def test_each_link_keeps_its_own_counter(fridge, owner):
@@ -197,7 +290,7 @@ def test_active_member_does_not_use_a_place_of_the_link(fridge, owner):
     assert invite.use_count == 0
 
 
-def test_pending_member_becomes_active_and_uses_a_place(fridge, owner):
+def test_pending_member_stays_pending_and_does_not_use_a_place(fridge, owner):
     pending = make_user("petro")
     add_member(fridge, pending, status=MembershipStatus.PENDING)
     invite = create_invite(fridge, owner, max_uses=1)
@@ -206,8 +299,23 @@ def test_pending_member_becomes_active_and_uses_a_place(fridge, owner):
 
     membership = FridgeMembership.objects.get(fridge=fridge, user=pending)
     invite.refresh_from_db()
-    assert membership.status == MembershipStatus.ACTIVE
-    assert invite.use_count == 1
+    assert membership.status == MembershipStatus.PENDING
+    assert invite.use_count == 0
+
+
+# --- rejecting a request ---
+
+
+def test_rejecting_a_request_gives_the_place_back(fridge, owner):
+    invite = create_invite(fridge, owner, max_uses=2)
+    guest = make_user("olga")
+    membership = redeem_invite(invite.token, guest)
+
+    reject_join_request(fridge, membership.pk, owner)
+
+    invite.refresh_from_db()
+    assert invite.use_count == 0
+    assert not FridgeMembership.objects.filter(pk=membership.pk).exists()
 
 
 # --- revoking a link ---

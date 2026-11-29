@@ -1,14 +1,21 @@
-"""The fridges API: list, create, view, rename, delete, leave, select.
+"""The fridges API: fridges, invitation links, join requests and members.
 
-Everything is scoped to the fridges where the user is an active member, and
-anybody else gets 404 (``IsFridgeMember``). Renaming and deleting are for
-the owner only: a member who sees the fridge gets 403.
+Everything under ``/api/fridges/<fridge_id>/`` is scoped to the fridges where
+the user is an active member, and anybody else gets 404 (``IsFridgeMember``).
+Renaming, deleting and removing members are for the owner only: a member who
+sees the fridge gets 403. Only the creator of a link answers the requests
+that came through it.
+
+A guest uses the links under ``/api/invites/<token>/``: any signed-in user
+may look at a link and join with it.
 """
 
 from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, status
 from rest_framework.decorators import action
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.views import APIView
 from rest_framework.viewsets import GenericViewSet
 
 from apps.accounts.serializers import ApiErrorSerializer
@@ -17,17 +24,45 @@ from apps.accounts.views.responses import (
     build_validation_error_response,
 )
 
-from .models import Fridge
+from .models import Fridge, MembershipStatus
 from .permissions import IsFridgeMember
-from .serializers import FridgeNameSerializer, FridgeSerializer
+from .serializers import (
+    FridgeNameSerializer,
+    FridgeSerializer,
+    InviteCreateSerializer,
+    InviteInfoSerializer,
+    InviteSerializer,
+    JoinResultSerializer,
+    MemberSerializer,
+)
 from .services import (
     FridgeHasMembersError,
+    InviteExpiredError,
+    InviteLimitReachedError,
+    InviteNotFoundError,
+    InviteNotInFridgeError,
+    InviteRevokedError,
+    InviteRevokeNotAllowedError,
+    JoinRequestNotAllowedError,
+    JoinRequestNotFoundError,
+    MemberNotFoundError,
+    OwnerCannotBeRemovedError,
     OwnerCannotLeaveError,
     annotate_fridge_summary,
+    approve_join_request,
     create_fridge,
+    create_invite,
     delete_fridge,
     find_current_fridge_id,
+    find_invite,
     leave_fridge,
+    list_invites,
+    list_members,
+    preview_invite,
+    redeem_invite,
+    reject_join_request,
+    remove_member,
+    revoke_invite_as,
     select_fridge,
 )
 
@@ -154,3 +189,268 @@ def _build_owner_only_response():
         "Це може зробити лише власник холодильника.",
         status.HTTP_403_FORBIDDEN,
     )
+
+
+class FridgeInviteListView(APIView):
+    """Create invitation links and list the working ones."""
+
+    permission_classes = [IsFridgeMember]
+
+    @extend_schema(
+        responses={200: InviteSerializer(many=True)},
+        summary="Working links: the owner sees all, a member their own",
+    )
+    def get(self, request, fridge_id):
+        fridge = _find_fridge(fridge_id)
+        invites = list_invites(fridge, request.user)
+        return Response(InviteSerializer(invites, many=True).data)
+
+    @extend_schema(
+        request=InviteCreateSerializer,
+        responses={201: InviteSerializer, 400: ApiErrorSerializer},
+        summary="Create an invitation link (any active member)",
+    )
+    def post(self, request, fridge_id):
+        fridge = _find_fridge(fridge_id)
+        serializer = InviteCreateSerializer(data=request.data)
+        if not serializer.is_valid():
+            return build_validation_error_response(serializer)
+        invite = create_invite(
+            fridge,
+            request.user,
+            max_uses=serializer.validated_data["max_uses"],
+        )
+        return Response(InviteSerializer(invite).data, status=status.HTTP_201_CREATED)
+
+
+class FridgeInviteDetailView(APIView):
+    """Revoke one invitation link."""
+
+    permission_classes = [IsFridgeMember]
+
+    @extend_schema(
+        responses={204: None, 403: ApiErrorSerializer, 404: ApiErrorSerializer},
+        summary="Revoke a link (its creator or the owner)",
+    )
+    def delete(self, request, fridge_id, invite_id):
+        fridge = _find_fridge(fridge_id)
+        try:
+            invite = find_invite(fridge, invite_id)
+        except InviteNotInFridgeError:
+            return build_error_response(
+                "invite_not_found",
+                "Такого запрошення немає.",
+                status.HTTP_404_NOT_FOUND,
+            )
+        try:
+            revoke_invite_as(invite, request.user)
+        except InviteRevokeNotAllowedError:
+            return build_error_response(
+                "invite_creator_only",
+                "Скасувати запрошення може лише той, хто його створив, "
+                "або власник холодильника.",
+                status.HTTP_403_FORBIDDEN,
+            )
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class FridgeMemberListView(APIView):
+    """List the members and the requests the user may answer."""
+
+    permission_classes = [IsFridgeMember]
+
+    @extend_schema(
+        responses={200: MemberSerializer(many=True)},
+        summary="Active members and the requests that came through own links",
+    )
+    def get(self, request, fridge_id):
+        fridge = _find_fridge(fridge_id)
+        members = list_members(fridge, request.user)
+        serializer = MemberSerializer(
+            members,
+            many=True,
+            context={"request": request},
+        )
+        return Response(serializer.data)
+
+
+class FridgeMemberDetailView(APIView):
+    """Remove a member from the fridge."""
+
+    permission_classes = [IsFridgeMember]
+
+    @extend_schema(
+        responses={
+            204: None,
+            403: ApiErrorSerializer,
+            404: ApiErrorSerializer,
+            409: ApiErrorSerializer,
+        },
+        summary="Remove a member (owner only)",
+    )
+    def delete(self, request, fridge_id, membership_id):
+        fridge = _find_fridge(fridge_id)
+        if fridge.owner_id != request.user.pk:
+            return _build_owner_only_response()
+        try:
+            remove_member(fridge, membership_id)
+        except MemberNotFoundError:
+            return _build_member_not_found_response()
+        except OwnerCannotBeRemovedError:
+            return build_error_response(
+                "owner_cannot_be_removed",
+                "Власника не можна видалити з холодильника.",
+                status.HTTP_409_CONFLICT,
+            )
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class JoinRequestAnswerView(APIView):
+    """Approve or reject a request; ``answer`` is a function of the service."""
+
+    permission_classes = [IsFridgeMember]
+    answer = None
+
+    def post(self, request, fridge_id, membership_id):
+        fridge = _find_fridge(fridge_id)
+        try:
+            self.answer(fridge, membership_id, request.user)
+        except JoinRequestNotFoundError:
+            return build_error_response(
+                "join_request_not_found",
+                "Такого запиту немає або на нього вже відповіли.",
+                status.HTTP_404_NOT_FOUND,
+            )
+        except JoinRequestNotAllowedError:
+            return build_error_response(
+                "join_request_creator_only",
+                "На запит може відповісти лише той, хто створив посилання, "
+                "за яким його надіслано.",
+                status.HTTP_403_FORBIDDEN,
+            )
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class JoinRequestApproveView(JoinRequestAnswerView):
+    answer = staticmethod(approve_join_request)
+
+    @extend_schema(
+        request=None,
+        responses={204: None, 403: ApiErrorSerializer, 404: ApiErrorSerializer},
+        summary="Approve a join request (the creator of its link)",
+    )
+    def post(self, request, fridge_id, membership_id):
+        return super().post(request, fridge_id, membership_id)
+
+
+class JoinRequestRejectView(JoinRequestAnswerView):
+    answer = staticmethod(reject_join_request)
+
+    @extend_schema(
+        request=None,
+        responses={204: None, 403: ApiErrorSerializer, 404: ApiErrorSerializer},
+        summary="Reject a join request and free its place on the link",
+    )
+    def post(self, request, fridge_id, membership_id):
+        return super().post(request, fridge_id, membership_id)
+
+
+class InviteInfoView(APIView):
+    """What a guest sees about a link."""
+
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        responses={
+            200: InviteInfoSerializer,
+            404: ApiErrorSerializer,
+            410: ApiErrorSerializer,
+        },
+        summary="Look at an invitation link before joining",
+    )
+    def get(self, request, token):
+        try:
+            invite, membership = preview_invite(token, request.user)
+        except (
+            InviteNotFoundError,
+            InviteRevokedError,
+            InviteExpiredError,
+            InviteLimitReachedError,
+        ) as error:
+            return _build_unusable_invite_response(error)
+        serializer = InviteInfoSerializer(invite, context={"membership": membership})
+        return Response(serializer.data)
+
+
+class InviteJoinView(APIView):
+    """Join a fridge with a link."""
+
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        request=None,
+        responses={
+            200: JoinResultSerializer,
+            201: JoinResultSerializer,
+            404: ApiErrorSerializer,
+            410: ApiErrorSerializer,
+        },
+        summary="Ask to join; the creator of the link approves",
+    )
+    def post(self, request, token):
+        try:
+            membership = redeem_invite(token, request.user)
+        except (
+            InviteNotFoundError,
+            InviteRevokedError,
+            InviteExpiredError,
+            InviteLimitReachedError,
+        ) as error:
+            return _build_unusable_invite_response(error)
+        is_waiting = membership.status == MembershipStatus.PENDING
+        return Response(
+            JoinResultSerializer(membership).data,
+            status=status.HTTP_201_CREATED if is_waiting else status.HTTP_200_OK,
+        )
+
+
+def _find_fridge(fridge_id):
+    """Load the fridge; ``IsFridgeMember`` has already checked the user."""
+    return Fridge.objects.get(pk=fridge_id)
+
+
+def _build_member_not_found_response():
+    return build_error_response(
+        "member_not_found",
+        "Такого учасника немає.",
+        status.HTTP_404_NOT_FOUND,
+    )
+
+
+_UNUSABLE_INVITE_ANSWERS = {
+    InviteNotFoundError: (
+        "invite_not_found",
+        "Таке запрошення не знайдено.",
+        status.HTTP_404_NOT_FOUND,
+    ),
+    InviteRevokedError: (
+        "invite_revoked",
+        "Запрошення скасовано.",
+        status.HTTP_410_GONE,
+    ),
+    InviteExpiredError: (
+        "invite_expired",
+        "Запрошення більше не дійсне.",
+        status.HTTP_410_GONE,
+    ),
+    InviteLimitReachedError: (
+        "invite_limit_reached",
+        "Це запрошення вже використали.",
+        status.HTTP_410_GONE,
+    ),
+}
+
+
+def _build_unusable_invite_response(error):
+    code, detail, http_status = _UNUSABLE_INVITE_ANSWERS[type(error)]
+    return build_error_response(code, detail, http_status)
