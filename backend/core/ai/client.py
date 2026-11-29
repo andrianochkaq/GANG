@@ -145,6 +145,15 @@ def generate_json_from_messages(*, feature, system_prompt, messages, user_id=Non
     return _parse_json_object(text)
 
 
+def post_to_provider(url, headers, body):
+    """Send one request to the provider with the client's timeout and retries.
+
+    For modules of ``core/ai`` that talk to other endpoints of the provider
+    (images); the answer is the provider's JSON, unchanged.
+    """
+    return _post_with_retries(url, headers, body)
+
+
 def _log_usage(feature, user_id, provider_name, model, usage, images):
     logger.info(
         "AI call: feature=%s user=%s provider=%s model=%s "

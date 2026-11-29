@@ -3,6 +3,7 @@
 from rest_framework import serializers
 
 from .models import (
+    RECIPE_PHOTO_MESSAGES,
     Recipe,
     RecipeIngredient,
     RecipeSource,
@@ -52,7 +53,22 @@ class RecipeStepSerializer(serializers.ModelSerializer):
         return attrs
 
 
-class RecipeSerializer(serializers.ModelSerializer):
+class RecipePhotoFieldsMixin(serializers.Serializer):
+    """What the client needs to show or mark the photo of a recipe.
+
+    ``photo_is_ai_generated`` is true for a picture the model made, so the
+    app can label it. ``photo_status`` is empty, ``pending``, ``ready``,
+    ``failed`` or ``limit_reached``; ``photo_message`` is the sentence to
+    show for ``failed`` and ``limit_reached`` and empty otherwise.
+    """
+
+    photo_message = serializers.SerializerMethodField()
+
+    def get_photo_message(self, recipe) -> str:
+        return RECIPE_PHOTO_MESSAGES.get(recipe.photo_status, "")
+
+
+class RecipeSerializer(RecipePhotoFieldsMixin, serializers.ModelSerializer):
     """A whole recipe as the client sees it."""
 
     ingredients = RecipeIngredientSerializer(many=True, read_only=True)
@@ -67,6 +83,9 @@ class RecipeSerializer(serializers.ModelSerializer):
             "servings",
             "cook_time_minutes",
             "photo_url",
+            "photo_is_ai_generated",
+            "photo_status",
+            "photo_message",
             "source",
             "ingredients",
             "steps",
@@ -76,7 +95,7 @@ class RecipeSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
-class RecipeListSerializer(serializers.ModelSerializer):
+class RecipeListSerializer(RecipePhotoFieldsMixin, serializers.ModelSerializer):
     """A recipe in a list: the card, without ingredients and steps."""
 
     class Meta:
@@ -87,6 +106,9 @@ class RecipeListSerializer(serializers.ModelSerializer):
             "servings",
             "cook_time_minutes",
             "photo_url",
+            "photo_is_ai_generated",
+            "photo_status",
+            "photo_message",
             "source",
             "created_at",
         ]

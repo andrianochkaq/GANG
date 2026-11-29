@@ -214,6 +214,11 @@ AI_PROVIDER = os.environ.get("AI_PROVIDER", "openai")
 AI_API_KEY = os.environ.get("AI_API_KEY", "")
 AI_VISION_MODEL = os.environ.get("AI_VISION_MODEL", "")
 AI_CHAT_MODEL = os.environ.get("AI_CHAT_MODEL", "")
+# Photos of recipes (core/ai/images.py). An empty AI_IMAGE_MODEL means the
+# default image model of the provider. AI_RECIPE_PHOTOS_PER_DAY is how many
+# photos one user may have generated per day (images cost more than text).
+AI_IMAGE_MODEL = os.environ.get("AI_IMAGE_MODEL", "")
+AI_RECIPE_PHOTOS_PER_DAY = int(os.environ.get("AI_RECIPE_PHOTOS_PER_DAY", "5"))
 AI_TIMEOUT_SECONDS = int(os.environ.get("AI_TIMEOUT_SECONDS", "60"))
 AI_MAX_RETRIES = int(os.environ.get("AI_MAX_RETRIES", "2"))
 

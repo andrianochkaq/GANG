@@ -18,7 +18,13 @@ from apps.accounts.views.responses import (
     build_validation_error_response,
 )
 
-from .models import Recipe, RecipeIngredient, RecipeSource
+from .models import (
+    RECIPE_PHOTO_MESSAGES,
+    Recipe,
+    RecipeIngredient,
+    RecipePhotoStatus,
+    RecipeSource,
+)
 from .pagination import RecipeCursorPagination
 from .serializers import (
     RecipeFromChefSerializer,
@@ -29,7 +35,9 @@ from .serializers import (
 )
 from .services import (
     ChefRecipeNotFoundError,
+    RecipeHasPhotoError,
     create_recipe,
+    request_recipe_photo,
     save_chef_recipe,
     update_recipe,
 )
@@ -124,10 +132,50 @@ class RecipeViewSet(GenericViewSet):
                 "Рецепт не знайдено.",
                 status.HTTP_404_NOT_FOUND,
             )
+        if is_new:
+            # The photo comes later; a limit or a missing provider only
+            # leaves the recipe without it (see ``photo_status``).
+            request_recipe_photo(recipe)
         return Response(
             self._build_data(recipe.pk),
             status=status.HTTP_201_CREATED if is_new else status.HTTP_200_OK,
         )
+
+    @extend_schema(
+        request=None,
+        responses={
+            202: RecipeSerializer,
+            400: ApiErrorSerializer,
+            404: ApiErrorSerializer,
+            429: ApiErrorSerializer,
+            503: ApiErrorSerializer,
+        },
+        summary="Ask for an AI photo of a recipe that has none",
+    )
+    @action(detail=True, methods=["post"], url_path="generate-photo")
+    def generate_photo(self, request, recipe_id):
+        recipe = self.get_object()
+        try:
+            photo_status = request_recipe_photo(recipe)
+        except RecipeHasPhotoError:
+            return build_error_response(
+                "recipe_has_photo",
+                "У рецепта вже є фото.",
+                status.HTTP_400_BAD_REQUEST,
+            )
+        if photo_status == RecipePhotoStatus.LIMIT_REACHED:
+            return build_error_response(
+                "photo_limit_reached",
+                RECIPE_PHOTO_MESSAGES[RecipePhotoStatus.LIMIT_REACHED],
+                status.HTTP_429_TOO_MANY_REQUESTS,
+            )
+        if not photo_status:
+            return build_error_response(
+                "photo_unavailable",
+                "Створення фото поки що недоступне.",
+                status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+        return Response(self._build_data(recipe.pk), status=status.HTTP_202_ACCEPTED)
 
     @extend_schema(
         responses={200: RecipeSerializer, 404: ApiErrorSerializer},
