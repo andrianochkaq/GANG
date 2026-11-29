@@ -41,6 +41,9 @@ x-backend-depends-on: &backend-depends-on
 services:
   db:
     image: postgres:16
+    # Development only: statements slower than 100 ms go to the database
+    # log, to be read with `docker compose logs db | grep duration`.
+    command: ["postgres", "-c", "log_min_duration_statement=100"]
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-freecook}
       POSTGRES_USER: ${POSTGRES_USER:-freecook}
