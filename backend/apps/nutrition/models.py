@@ -23,6 +23,8 @@ from apps.products.models import MAX_KCAL_PER_100G, MAX_NUTRIENT_GRAMS_PER_100G
 MAX_WATER_ENTRY_ML = 2000
 MIN_FOOD_AMOUNT_G = Decimal("0.1")
 MAX_FOOD_AMOUNT_G = Decimal("10000")
+MIN_RECIPE_SERVINGS = Decimal("0.1")
+MAX_RECIPE_SERVINGS = Decimal("100")
 
 
 class WaterLog(models.Model):
@@ -86,8 +88,12 @@ class FoodLog(models.Model):
 
     The food is a catalog product or a custom name. For a catalog product,
     ``name`` and the values per 100 g are copied from it when the entry is
-    made. ``kcal``, ``protein_g``, ``fat_g`` and ``carbs_g`` are the amounts
-    for ``amount_g``, rounded to 0.1, so the day's totals are exact sums.
+    made. A recipe entry points to a ``recipe`` and a number of
+    ``servings``; its ``amount_g`` is the weight of the catalog ingredients
+    in those servings, and ``is_approximate`` is true when some ingredients
+    could not be counted. ``kcal``, ``protein_g``, ``fat_g`` and ``carbs_g``
+    are the amounts for ``amount_g``, rounded to 0.1, so the day's totals
+    are exact sums.
     """
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -105,6 +111,24 @@ class FoodLog(models.Model):
         blank=True,
         related_name="+",
     )
+    recipe = models.ForeignKey(
+        "recipes.Recipe",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
+    servings = models.DecimalField(
+        max_digits=5,
+        decimal_places=1,
+        null=True,
+        blank=True,
+        validators=[
+            MinValueValidator(MIN_RECIPE_SERVINGS),
+            MaxValueValidator(MAX_RECIPE_SERVINGS),
+        ],
+    )
+    is_approximate = models.BooleanField(default=False)
     name = models.CharField(max_length=120)
     amount_g = models.DecimalField(
         max_digits=6,
