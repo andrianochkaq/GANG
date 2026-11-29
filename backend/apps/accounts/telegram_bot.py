@@ -70,6 +70,15 @@ def call_telegram_api(method, payload=None, timeout_seconds=REQUEST_TIMEOUT_SECO
     return body.get("result")
 
 
+def send_telegram_message(chat_id, text):
+    """Send a text to a private chat; raise ``TelegramError`` if it fails.
+
+    Unlike the replies of the login bot, a notification must report that
+    it was not delivered, so the error is not swallowed here.
+    """
+    call_telegram_api("sendMessage", {"chat_id": chat_id, "text": text})
+
+
 def handle_update(update):
     """React to one update from Telegram. Never raises on odd input."""
     if not isinstance(update, dict):

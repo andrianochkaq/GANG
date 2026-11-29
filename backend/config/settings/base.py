@@ -53,6 +53,7 @@ INSTALLED_APPS = [
     "apps.nutrition",
     "apps.recipes",
     "apps.receipts",
+    "apps.notifications",
 ]
 
 MIDDLEWARE = [
@@ -195,6 +196,14 @@ SMS_BACKEND = os.environ.get("SMS_BACKEND", "")
 TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
 TELEGRAM_BOT_USERNAME = os.environ.get("TELEGRAM_BOT_USERNAME", "")
 TELEGRAM_WEBHOOK_SECRET = os.environ.get("TELEGRAM_WEBHOOK_SECRET", "")
+
+# Web push (apps/notifications). One VAPID key pair is made for the project;
+# the public key goes to browsers, the private one never leaves the server.
+# VAPID_SUBJECT is a "mailto:" or "https:" address of the project owner. While
+# any of the three is empty, web push is not sent.
+VAPID_PUBLIC_KEY = os.environ.get("VAPID_PUBLIC_KEY", "")
+VAPID_PRIVATE_KEY = os.environ.get("VAPID_PRIVATE_KEY", "")
+VAPID_SUBJECT = os.environ.get("VAPID_SUBJECT", "")
 
 # AI provider for receipt recognition and the AI Chef, used by
 # core/ai/client.py. AI_PROVIDER is "openai" or "gemini". An empty
