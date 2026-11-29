@@ -647,3 +647,5 @@ button { cursor: pointer; }
 @media (min-width: 1024px) {
   .fc-receipt { max-width: 640px; }
 }
+.fc-addfrom__icon svg { width: 22px; height: 22px; }
+.fc-addfrom__go svg, .fc-receiptline__chevron svg { width: 18px; height: 18px; }
