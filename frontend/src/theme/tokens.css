@@ -17,6 +17,12 @@
   --on-accent: #ffffff;
   --border-input: #ddd7cc;
   --neutral-tile: #f1eee7;
+  --toggle-off: #c9c3b6;
+  /* Water (FC-609): fixed blues, the same in every theme. */
+  --water-bg: #e3ecf6;
+  --water-fill: #2f5e8c;
+  --water-text: #1f3f60;
+  --water-ink: #24496d;
 
   --shadow-tab: 0 1px 3px rgba(38, 37, 35, 0.12);
 

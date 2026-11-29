@@ -24,6 +24,7 @@ import PlaceholderPage from '../features/placeholder/PlaceholderPage';
 import ChefPage from '../features/chef/ChefPage';
 import ReceiptPage from '../features/receipts/ReceiptPage';
 import ShoppingPage from '../features/shopping/ShoppingPage';
+import WaterPage from '../features/water/WaterPage';
 import { APP_PATHS } from './paths';
 import ProtectedRoute from './ProtectedRoute';
 
@@ -86,6 +87,7 @@ export const routes: RouteObject[] = [
                 path: APP_PATHS.recipes,
                 element: <PlaceholderPage titleKey="shell.placeholder.recipes" />,
               },
+              { path: APP_PATHS.water, element: <WaterPage /> },
               // The backend check from FC-003, kept for local setup; not in the nav.
               { path: APP_PATHS.health, element: <HealthStatusPage /> },
               // Unknown paths: logged-out users still go to /login first.

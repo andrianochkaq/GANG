@@ -2,6 +2,7 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom';
 
 import CookedPromptHost from '../../features/chef/CookedPromptHost';
 import { useProfile } from '../../features/onboarding/useProfile';
+import TheWaterHeader from '../../features/water/TheWaterHeader';
 import { APP_PATHS } from '../../routes/paths';
 import BottomNav from './BottomNav';
 import { getNavItems, isPathActive, isSubScreen } from './navItems';
@@ -28,6 +29,7 @@ export default function AppShell() {
         <Sidebar items={items} />
       </div>
       <main className={hasBottomNav ? 'fc-shell__main' : 'fc-shell__main--subscreen'}>
+        <TheWaterHeader />
         <Outlet />
       </main>
       {hasBottomNav && (

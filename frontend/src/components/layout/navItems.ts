@@ -24,6 +24,7 @@ export function getNavItems(isCaloriesEnabled: boolean): NavItem[] {
 const SUB_SCREEN_PATHS: readonly string[] = [
   APP_PATHS.fridges,
   APP_PATHS.recipes,
+  APP_PATHS.water,
   APP_PATHS.fridgeAdd,
   `${APP_PATHS.fridge}/items`,
 ];

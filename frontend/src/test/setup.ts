@@ -7,3 +7,11 @@ vi.mock('../api/chef', async () => {
   const { createMockChefApi } = await import('../api/chefMock');
   return { chefApi: createMockChefApi(0) };
 });
+
+// Every logged-in screen also shows the header water button (TheWaterHeader).
+// Tests talk to an in-memory water API with water off, unless a test file
+// mocks ../api/water itself.
+vi.mock('../api/water', async () => {
+  const { createMockWaterApi } = await import('../api/waterMock');
+  return { waterApi: createMockWaterApi(0, { isEnabled: false }) };
+});
