@@ -11,8 +11,30 @@ export type ProductSuggestion = {
   catalogProduct: string | null;
 };
 
+// The product behind a barcode (GET /api/products/barcodes/<code>/, FC-407).
+export type BarcodeAttribution = {
+  source: string;
+  license: string;
+  licenseUrl: string;
+  url: string;
+};
+
+export type BarcodeProduct = {
+  barcode: string;
+  name: string;
+  // Category slug, or null when the source does not say.
+  category: string | null;
+  unit: string;
+  source: 'catalog' | 'open_food_facts';
+  catalogProduct: string | null;
+  // Set for Open Food Facts only: its license (ODbL) asks to credit it.
+  attribution: BarcodeAttribution | null;
+};
+
 export interface ProductsApi {
   suggestProducts(fridgeId: string, text: string): Promise<ProductSuggestion[]>;
+  // null when no source knows the code; then the person types the product.
+  lookupBarcode(barcode: string): Promise<BarcodeProduct | null>;
 }
 
 // ProductSuggestionQuerySerializer.q max_length on the backend.

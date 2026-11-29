@@ -5,10 +5,11 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { getAuthErrorMessageKey } from '../../api/authErrors';
 import type { ProductUnit } from '../../api/fridgeItemsTypes';
 import { isProductUnit, PRODUCT_UNITS } from '../../api/fridgeItemsTypes';
-import type { ProductSuggestion } from '../../api/productsTypes';
+import type { BarcodeProduct, ProductSuggestion } from '../../api/productsTypes';
 import NavIcon from '../../components/layout/NavIcon';
 import { APP_PATHS } from '../../routes/paths';
 import { useCurrentFridge } from '../fridges/useFridges';
+import BarcodeScanner from './BarcodeScanner';
 import CategoryChips from './CategoryChips';
 import ProductNameField from './ProductNameField';
 import { addDays } from './productFormat';
@@ -48,9 +49,15 @@ function fromSuggestion(suggestion: ProductSuggestion | undefined): FormState {
   };
 }
 
-// The add product screen (board AddProduct): name with suggestions,
-// category, amount and unit, use-by date, and a way to add a whole receipt
-// (FC-405). The barcode button (FC-408) comes with its ticket.
+// What the barcode scan left on the form: what was found, or the code nobody knows.
+type BarcodeNote =
+  | { kind: 'found'; product: BarcodeProduct }
+  | { kind: 'missing'; barcode: string }
+  | null;
+
+// The add product screen (board AddProduct): a barcode scan (FC-408) and a
+// whole receipt (FC-405) on top, then by hand: name with suggestions,
+// category, amount and unit, use-by date.
 export default function AddProductSheet() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -61,6 +68,8 @@ export default function AddProductSheet() {
   const [form, setForm] = useState<FormState>(() => fromSuggestion(handedOver));
   const [errors, setErrors] = useState<{ name?: string; quantity?: string; date?: string }>({});
   const [added, setAdded] = useState<string | null>(null);
+  const [isScanning, setIsScanning] = useState(false);
+  const [barcodeNote, setBarcodeNote] = useState<BarcodeNote>(null);
   const keepAddingRef = useRef(false);
   const quantityId = useId();
   const unitId = useId();
@@ -78,6 +87,23 @@ export default function AddProductSheet() {
       unit: isProductUnit(suggestion.unit) ? suggestion.unit : form.unit,
     });
     setErrors((current) => ({ ...current, name: undefined }));
+  }
+
+  function fillFromBarcode(product: BarcodeProduct) {
+    setIsScanning(false);
+    update({
+      name: product.name,
+      catalogProduct: product.catalogProduct,
+      category: product.category ?? form.category,
+      unit: isProductUnit(product.unit) ? product.unit : form.unit,
+    });
+    setErrors((current) => ({ ...current, name: undefined }));
+    setBarcodeNote({ kind: 'found', product });
+  }
+
+  function keepUnknownBarcode(barcode: string) {
+    setIsScanning(false);
+    setBarcodeNote({ kind: 'missing', barcode });
   }
 
   function expiresAt(): string | null {
@@ -115,6 +141,7 @@ export default function AddProductSheet() {
         onSuccess: (item) => {
           if (shouldKeepAdding) {
             setForm(fromSuggestion(undefined));
+            setBarcodeNote(null);
             setAdded(t('fridge.form.added', { name: item.name }));
           } else {
             navigate(APP_PATHS.fridge);
@@ -142,20 +169,51 @@ export default function AddProductSheet() {
         </div>
       </header>
 
-      <Link to={APP_PATHS.fridgeReceipt} className="fc-card fc-addfrom">
-        <span className="fc-addfrom__icon" aria-hidden="true">
+      <div className="fc-addtiles">
+        <button
+          type="button"
+          className="fc-addtile fc-addtile--accent"
+          onClick={() => setIsScanning(true)}
+        >
+          <NavIcon name="barcode" />
+          {t('barcode.open')}
+        </button>
+        <Link to={APP_PATHS.fridgeReceipt} className="fc-addtile">
           <NavIcon name="receipt" />
-        </span>
-        <span className="fc-addfrom__text">
-          <span className="fc-addfrom__title">{t('receipt.entryTitle')}</span>
-          <span className="fc-addfrom__meta">{t('receipt.entryText')}</span>
-        </span>
-        <span className="fc-addfrom__go" aria-hidden="true">
-          <NavIcon name="forward" />
-        </span>
-      </Link>
+          {t('receipt.entryTitle')}
+        </Link>
+      </div>
+      <p className="fc-orline">{t('fridge.form.orManual')}</p>
 
       <form className="fc-formcard" onSubmit={handleSubmit} noValidate>
+        {barcodeNote?.kind === 'found' && (
+          <div className="fc-banner fc-banner--tip fc-barcodenote" role="status">
+            <span>
+              {t('barcode.filled', { code: barcodeNote.product.barcode })}
+              {barcodeNote.product.attribution && (
+                <>
+                  {' '}
+                  <a
+                    href={barcodeNote.product.attribution.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="fc-link"
+                  >
+                    {t('barcode.attribution', {
+                      source: barcodeNote.product.attribution.source,
+                      license: barcodeNote.product.attribution.license,
+                    })}
+                  </a>
+                </>
+              )}
+            </span>
+          </div>
+        )}
+        {barcodeNote?.kind === 'missing' && (
+          <div className="fc-banner fc-banner--info fc-barcodenote" role="status">
+            <span>{t('barcode.notFound', { code: barcodeNote.barcode })}</span>
+          </div>
+        )}
         {fridge && (
           <ProductNameField
             fridgeId={fridge.id}
@@ -285,6 +343,14 @@ export default function AddProductSheet() {
           </button>
         </div>
       </form>
+
+      {isScanning && (
+        <BarcodeScanner
+          onFound={fillFromBarcode}
+          onNotFound={keepUnknownBarcode}
+          onClose={() => setIsScanning(false)}
+        />
+      )}
     </section>
   );
 }

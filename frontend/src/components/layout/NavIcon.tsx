@@ -16,7 +16,8 @@ export type NavIconName =
   | 'trash'
   | 'forward'
   | 'more'
-  | 'receipt';
+  | 'receipt'
+  | 'barcode';
 
 const PATHS: Record<NavIconName, JSX.Element> = {
   fridge: (
@@ -66,6 +67,7 @@ const PATHS: Record<NavIconName, JSX.Element> = {
   minus: <path d="M5 12h14" />,
   trash: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
   forward: <path d="M9 6l6 6-6 6" />,
+  barcode: <path d="M3 7V4h3M18 4h3v3M21 17v3h-3M6 20H3v-3M7 8v8M10 8v8M13 8v8M16 8v8" />,
   receipt: <path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3" />,
   // Three dots: the menu of a screen (a new icon, drawn in the same stroke style).
   more: (

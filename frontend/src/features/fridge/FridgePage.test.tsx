@@ -386,10 +386,11 @@ describe('AddProductSheet', () => {
     expect((await fridgeItemsApi.listItems(FRIDGE_ID)).map((row) => row.name)).toEqual(['Яблука']);
   });
 
-  it('has no barcode or receipt buttons yet', async () => {
+  it('offers the barcode scan and the receipt above the manual form', async () => {
     await openForm();
-    expect(screen.queryByRole('button', { name: /штрихкод/i })).toBeNull();
-    expect(screen.queryByRole('button', { name: /чек/i })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Сканувати штрихкод' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Фото чека' })).toBeTruthy();
+    expect(screen.getByText('або вручну')).toBeTruthy();
   });
 });
 

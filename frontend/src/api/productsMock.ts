@@ -1,5 +1,5 @@
 import i18n from '../i18n';
-import type { ProductSuggestion, ProductsApi } from './productsTypes';
+import type { BarcodeProduct, ProductSuggestion, ProductsApi } from './productsTypes';
 
 // In-memory stand-in for the suggestions endpoint, switched on with
 // VITE_AUTH_MOCK=true. It matches names that start with the text.
@@ -13,6 +13,34 @@ const CATALOG: Array<Omit<ProductSuggestion, 'name'> & { nameKey: string }> = [
   { source: 'catalog', nameKey: 'butter', unit: 'g', category: 'dairy', catalogProduct: null },
   { source: 'catalog', nameKey: 'cheese', unit: 'g', category: 'dairy', catalogProduct: null },
   { source: 'catalog', nameKey: 'eggs', unit: 'pcs', category: 'egg', catalogProduct: null },
+];
+
+// Codes the mock knows: one from our catalog, one from Open Food Facts.
+// 4820000000024 and any other valid code are "not found".
+const BARCODES: Array<Omit<BarcodeProduct, 'name'> & { nameKey: string }> = [
+  {
+    barcode: '4820000000017',
+    nameKey: 'milk',
+    category: 'dairy',
+    unit: 'l',
+    source: 'catalog',
+    catalogProduct: null,
+    attribution: null,
+  },
+  {
+    barcode: '4006381333931',
+    nameKey: 'honey',
+    category: 'sweets',
+    unit: 'g',
+    source: 'open_food_facts',
+    catalogProduct: null,
+    attribution: {
+      source: 'Open Food Facts',
+      license: 'ODbL',
+      licenseUrl: 'https://opendatacommons.org/licenses/odbl/1-0/',
+      url: 'https://world.openfoodfacts.org/product/4006381333931',
+    },
+  },
 ];
 
 function wait(delayMs: number): Promise<void> {
@@ -33,6 +61,13 @@ export function createMockProductsApi(delayMs = RESPONSE_DELAY_MS): ProductsApi 
       }))
         .filter((row) => row.name.toLocaleLowerCase('uk').startsWith(start))
         .slice(0, MAX_SUGGESTIONS);
+    },
+    async lookupBarcode(barcode) {
+      await wait(delayMs);
+      const found = BARCODES.find((row) => row.barcode === barcode);
+      if (!found) return null;
+      const { nameKey, ...row } = found;
+      return { ...row, name: i18n.t(`productSearch.mock.${nameKey}`) };
     },
   };
 }
