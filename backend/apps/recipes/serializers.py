@@ -124,3 +124,10 @@ class RecipeQuerySerializer(serializers.Serializer):
 
     search = serializers.CharField(required=False, max_length=MAX_SEARCH_LENGTH)
     source = serializers.ChoiceField(choices=RecipeSource.choices, required=False)
+
+
+class RecipeFromChefSerializer(serializers.Serializer):
+    """Which Chef recipe to save: an answer's message and the recipe's number."""
+
+    message = serializers.UUIDField()
+    recipe_index = serializers.IntegerField(min_value=0)

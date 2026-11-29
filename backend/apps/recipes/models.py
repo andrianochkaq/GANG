@@ -14,7 +14,12 @@ MAX_COOK_TIME_MINUTES = 1440
 
 
 class RecipeSource(models.TextChoices):
-    """Who wrote the recipe: the person, or the AI Chef."""
+    """Who wrote the recipe: the person, or the AI Chef.
+
+    A chef recipe saved from a chat remembers where it came from
+    (``Recipe.chef_message`` and ``chef_recipe_index``), so saving the
+    same card twice finds the first copy.
+    """
 
     OWN = "own", "Власний"
     CHEF = "chef", "AI-кухар"
@@ -44,8 +49,24 @@ class Recipe(models.Model):
         choices=RecipeSource.choices,
         default=RecipeSource.OWN,
     )
+    chef_message = models.ForeignKey(
+        "chef.ChefMessage",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="saved_recipes",
+    )
+    chef_recipe_index = models.PositiveSmallIntegerField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["chef_message", "chef_recipe_index"],
+                name="recipes_recipe_chef_origin_unique",
+            ),
+        ]
 
     def __str__(self):
         return self.title
