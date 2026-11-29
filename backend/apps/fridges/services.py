@@ -1,12 +1,14 @@
 """Fridge rules that more than one place needs."""
 
+import logging
 from datetime import timedelta
 
 from django.db import transaction
-from django.db.models import Count, IntegerField, OuterRef, Subquery
+from django.db.models import Count, F, IntegerField, OuterRef, Q, Subquery
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
+from apps.notifications.tasks import send_notification
 from apps.products.models import FridgeItem
 
 from .models import (
@@ -17,8 +19,11 @@ from .models import (
     MembershipStatus,
 )
 
+logger = logging.getLogger(__name__)
+
 DEFAULT_FRIDGE_NAME = "Мій холодильник"
 INVITE_TTL_DAYS = 7
+JOIN_REQUEST_NOTICE_TITLE = "Новий запит у холодильник"
 
 
 @transaction.atomic
@@ -194,34 +199,245 @@ def revoke_invite(invite):
     return invite
 
 
-@transaction.atomic
-def redeem_invite(token, user):
-    """Make the user an active member of the fridge the link leads to.
+class InviteRevokeNotAllowedError(Exception):
+    """Only the creator of a link or the owner of the fridge may revoke it."""
 
-    Every join uses one place of the link. Someone who is already an active
-    member keeps their place and does not use one.
+
+class InviteNotInFridgeError(Exception):
+    """The fridge has no such invitation link."""
+
+
+class JoinRequestNotFoundError(Exception):
+    """The fridge has no pending request with this id."""
+
+
+class JoinRequestNotAllowedError(Exception):
+    """Only the creator of the link may answer a request that came through it."""
+
+
+class MemberNotFoundError(Exception):
+    """The fridge has no active member with this id."""
+
+
+class OwnerCannotBeRemovedError(Exception):
+    """The owner stays in the fridge; they can only delete it."""
+
+
+def list_invites(fridge, user):
+    """Return the working links the user may see.
+
+    The owner sees the links of everybody, any other member only their own.
+    Revoked, expired and used-up links are left out.
     """
-    # The lock keeps two joins from taking the last place of a link.
+    invites = FridgeInvite.objects.filter(
+        fridge=fridge,
+        revoked_at__isnull=True,
+        use_count__lt=F("max_uses"),
+    ).filter(Q(expires_at__isnull=True) | Q(expires_at__gt=timezone.now()))
+    if fridge.owner_id != user.pk:
+        invites = invites.filter(created_by=user)
+    return invites.select_related("created_by").order_by("created_at", "pk")
+
+
+def find_invite(fridge, invite_id):
+    """Return the link of the fridge with this id."""
+    invite = FridgeInvite.objects.filter(fridge=fridge, pk=invite_id).first()
+    if invite is None:
+        raise InviteNotInFridgeError
+    return invite
+
+
+def revoke_invite_as(invite, user):
+    """Revoke the link for the user: its creator or the fridge owner."""
+    is_owner = invite.fridge.owner_id == user.pk
+    if invite.created_by_id != user.pk and not is_owner:
+        raise InviteRevokeNotAllowedError
+    return revoke_invite(invite)
+
+
+def _find_invite_by_token(token, lock=False):
+    invites = FridgeInvite.objects.all()
+    if lock:
+        invites = invites.select_for_update()
     try:
-        invite = FridgeInvite.objects.select_for_update().get(token=token)
+        return invites.get(token=token)
     except FridgeInvite.DoesNotExist:
         raise InviteNotFoundError from None
-    membership = FridgeMembership.objects.filter(
-        fridge_id=invite.fridge_id,
-        user=user,
-    ).first()
-    if membership is not None and membership.status == MembershipStatus.ACTIVE:
-        return membership
+
+
+def _check_invite_is_usable(invite):
     if invite.is_revoked:
         raise InviteRevokedError
     if invite.is_expired:
         raise InviteExpiredError
     if not invite.has_uses_left:
         raise InviteLimitReachedError
+
+
+def preview_invite(token, user):
+    """Return the link and the user's membership in its fridge (or ``None``).
+
+    A link that cannot be used raises an ``InviteUnusableError``, unless the
+    user already belongs to the fridge.
+    """
+    invite = _find_invite_by_token(token)
+    membership = FridgeMembership.objects.filter(
+        fridge_id=invite.fridge_id,
+        user=user,
+    ).first()
     if membership is None:
-        membership = FridgeMembership(fridge_id=invite.fridge_id, user=user)
-    membership.status = MembershipStatus.ACTIVE
-    membership.save()
+        _check_invite_is_usable(invite)
+    return invite, membership
+
+
+@transaction.atomic
+def redeem_invite(token, user):
+    """Ask to join the fridge the link leads to; the creator must approve.
+
+    The request is a pending membership tied to the link and uses one place
+    of it. Someone who already belongs to the fridge, active or waiting,
+    gets their membership back and does not use a place. When the last
+    place is taken, the creator gets a fresh link with the same limit.
+    """
+    # The lock keeps two joins from taking the last place of a link.
+    invite = _find_invite_by_token(token, lock=True)
+    membership = FridgeMembership.objects.filter(
+        fridge_id=invite.fridge_id,
+        user=user,
+    ).first()
+    if membership is not None:
+        return membership
+    _check_invite_is_usable(invite)
+    membership = FridgeMembership.objects.create(
+        fridge_id=invite.fridge_id,
+        user=user,
+        status=MembershipStatus.PENDING,
+        invite=invite,
+    )
     invite.use_count += 1
     invite.save(update_fields=["use_count"])
+    if not invite.has_uses_left:
+        _create_replacement_invite(invite)
+    _notify_join_request(invite, user)
     return membership
+
+
+def _create_replacement_invite(invite):
+    """Give the creator a new link with the limit of the used-up one."""
+    is_creator_active = FridgeMembership.objects.filter(
+        fridge_id=invite.fridge_id,
+        user_id=invite.created_by_id,
+        status=MembershipStatus.ACTIVE,
+    ).exists()
+    if not is_creator_active:
+        return None
+    expires_at = None
+    if invite.expires_at is not None:
+        expires_at = timezone.now() + timedelta(days=INVITE_TTL_DAYS)
+    return FridgeInvite.objects.create(
+        fridge_id=invite.fridge_id,
+        created_by_id=invite.created_by_id,
+        max_uses=invite.max_uses,
+        expires_at=expires_at,
+    )
+
+
+def _notify_join_request(invite, guest):
+    """Tell the creator of the link about the request, once it is saved."""
+    creator_id = invite.created_by_id
+    guest_name = guest.name or guest.nickname
+    body = f"{guest_name} хоче долучитися до «{invite.fridge.name}»."
+
+    def send_notice():
+        try:
+            send_notification.delay(creator_id, JOIN_REQUEST_NOTICE_TITLE, body)
+        except Exception as error:
+            # The request is saved; a broken queue must not fail the join.
+            logger.warning("A join notice was not queued: %s", type(error).__name__)
+
+    transaction.on_commit(send_notice)
+
+
+def list_members(fridge, user):
+    """Return the active members and the requests that came through the
+    links of the user."""
+    return (
+        FridgeMembership.objects.filter(fridge=fridge)
+        .filter(
+            Q(status=MembershipStatus.ACTIVE)
+            | Q(status=MembershipStatus.PENDING, invite__created_by=user)
+        )
+        .select_related("user")
+        .order_by("joined_at", "pk")
+    )
+
+
+def _find_join_request(fridge, membership_id, approver):
+    """Return the pending request if the approver created its link."""
+    membership = FridgeMembership.objects.filter(
+        fridge=fridge,
+        pk=membership_id,
+        status=MembershipStatus.PENDING,
+    ).first()
+    if membership is None:
+        raise JoinRequestNotFoundError
+    is_creator = FridgeInvite.objects.filter(
+        pk=membership.invite_id,
+        created_by=approver,
+    ).exists()
+    if not is_creator:
+        raise JoinRequestNotAllowedError
+    return membership
+
+
+@transaction.atomic
+def approve_join_request(fridge, membership_id, approver):
+    """Let the person in; only the creator of the request's link may."""
+    _find_join_request(fridge, membership_id, approver)
+    membership = (
+        FridgeMembership.objects.select_for_update()
+        .filter(pk=membership_id, status=MembershipStatus.PENDING)
+        .first()
+    )
+    if membership is None:
+        raise JoinRequestNotFoundError
+    membership.status = MembershipStatus.ACTIVE
+    membership.save(update_fields=["status"])
+    return membership
+
+
+@transaction.atomic
+def reject_join_request(fridge, membership_id, approver):
+    """Turn the request down and give its place back to the link."""
+    membership = _find_join_request(fridge, membership_id, approver)
+    # Same order as ``redeem_invite``: the link first, then the request.
+    invite = FridgeInvite.objects.select_for_update().get(pk=membership.invite_id)
+    request = (
+        FridgeMembership.objects.select_for_update()
+        .filter(pk=membership_id, status=MembershipStatus.PENDING)
+        .first()
+    )
+    if request is None:
+        raise JoinRequestNotFoundError
+    request.delete()
+    invite.use_count = max(invite.use_count - 1, 0)
+    invite.save(update_fields=["use_count"])
+
+
+@transaction.atomic
+def remove_member(fridge, membership_id):
+    """Take an active member out of the fridge; the owner stays."""
+    membership = (
+        FridgeMembership.objects.filter(
+            fridge=fridge,
+            pk=membership_id,
+            status=MembershipStatus.ACTIVE,
+        )
+        .select_related("user")
+        .first()
+    )
+    if membership is None:
+        raise MemberNotFoundError
+    if membership.user_id == fridge.owner_id:
+        raise OwnerCannotBeRemovedError
+    leave_fridge(membership.user, fridge)

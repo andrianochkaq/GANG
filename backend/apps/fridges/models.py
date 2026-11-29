@@ -2,7 +2,9 @@
 
 A fridge has one owner and any number of members. The owner is also a
 member, with the role ``owner``. A member is either ``active`` (may use
-the fridge) or ``pending`` (asked to join, not approved yet). Only active
+the fridge) or ``pending`` (asked to join, not approved yet). A pending
+member remembers the invitation link the request came through
+(``invite``); only the creator of that link may answer it. Only active
 members may see a fridge; the rule lives in ``permissions.py``.
 """
 
@@ -81,6 +83,13 @@ class FridgeMembership(models.Model):
         max_length=7,
         choices=MembershipStatus.choices,
         default=MembershipStatus.PENDING,
+    )
+    invite = models.ForeignKey(
+        "FridgeInvite",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="requests",
     )
     joined_at = models.DateTimeField(default=timezone.now)
 
