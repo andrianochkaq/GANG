@@ -91,8 +91,9 @@ class FoodLog(models.Model):
     made. A recipe entry points to a ``recipe`` and a number of
     ``servings``; its ``amount_g`` is the weight of the catalog ingredients
     in those servings, and ``is_approximate`` is true when some ingredients
-    could not be counted. ``kcal``, ``protein_g``, ``fat_g`` and ``carbs_g`` are the amounts
-    for ``amount_g``, rounded to 0.1, so the day's totals are exact sums.
+    could not be counted. ``kcal``, ``protein_g``, ``fat_g`` and ``carbs_g``
+    are the amounts for ``amount_g``, rounded to 0.1, so the day's totals
+    are exact sums.
     """
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)

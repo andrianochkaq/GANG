@@ -35,7 +35,9 @@ def user():
 
 @pytest.fixture
 def flour():
-    return make_catalog_product(make_category("grain", "Крупи"), name="Борошно", unit="g")
+    return make_catalog_product(
+        make_category("grain", "Крупи"), name="Борошно", unit="g"
+    )
 
 
 def make_recipe(user, flour, *, has_unknown=False, servings=2):
