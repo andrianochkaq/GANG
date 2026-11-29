@@ -1,4 +1,4 @@
-import type { FridgeItem, FridgeItemsApi } from './fridgeItemsTypes';
+import type { FridgeItem, FridgeItemsApi, NewFridgeItem } from './fridgeItemsTypes';
 
 // In-memory stand-in for /api/fridges/<id>/items/, switched on with
 // VITE_AUTH_MOCK=true. Rows are kept per fridge.
@@ -48,6 +48,23 @@ export function resetFridgeItemsMock(seed: Record<string, FridgeItem[]> = {}): v
   );
 }
 
+function addRow(fridgeId: string, item: NewFridgeItem): FridgeItem {
+  const row: FridgeItem = {
+    id: newId(),
+    name: item.name,
+    catalogProduct: item.catalogProduct ?? null,
+    category: item.category ?? 'other',
+    quantity: item.quantity,
+    unit: item.unit,
+    expiresAt: item.expiresAt ?? null,
+    openedAt: item.openedAt ?? null,
+    addedBy: null,
+    createdAt: new Date().toISOString(),
+  };
+  itemsByFridge.set(fridgeId, [...rows(fridgeId), row]);
+  return { ...row };
+}
+
 export function createMockFridgeItemsApi(delayMs = RESPONSE_DELAY_MS): FridgeItemsApi {
   function find(fridgeId: string, itemId: string): FridgeItem {
     const item = rows(fridgeId).find((row) => row.id === itemId);
@@ -66,20 +83,11 @@ export function createMockFridgeItemsApi(delayMs = RESPONSE_DELAY_MS): FridgeIte
     },
     async addItem(fridgeId, item) {
       await wait(delayMs);
-      const row: FridgeItem = {
-        id: newId(),
-        name: item.name,
-        catalogProduct: item.catalogProduct ?? null,
-        category: item.category ?? 'other',
-        quantity: item.quantity,
-        unit: item.unit,
-        expiresAt: item.expiresAt ?? null,
-        openedAt: item.openedAt ?? null,
-        addedBy: null,
-        createdAt: new Date().toISOString(),
-      };
-      itemsByFridge.set(fridgeId, [...rows(fridgeId), row]);
-      return { ...row };
+      return addRow(fridgeId, item);
+    },
+    async addItems(fridgeId, items) {
+      await wait(delayMs);
+      return items.map((item) => addRow(fridgeId, item));
     },
     async updateItem(fridgeId, itemId, patch) {
       await wait(delayMs);

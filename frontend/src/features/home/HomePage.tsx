@@ -116,6 +116,13 @@ export default function HomePage() {
             <span className="fc-home__tilemeta">{t('home.addManualMeta')}</span>
           </span>
         </Link>
+        <Link to={APP_PATHS.fridgeReceipt} className="fc-home__tile">
+          <NavIcon name="receipt" />
+          <span className="fc-home__tiletext">
+            <span className="fc-home__tiletitle">{t('home.addReceipt')}</span>
+            <span className="fc-home__tilemeta">{t('home.addReceiptMeta')}</span>
+          </span>
+        </Link>
       </section>
 
       <Link to={APP_PATHS.shopping} className="fc-home__shopping">

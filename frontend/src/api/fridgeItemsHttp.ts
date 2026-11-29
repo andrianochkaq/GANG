@@ -117,6 +117,16 @@ export const httpFridgeItemsApi: FridgeItemsApi = {
       return toFridgeItem(response.data);
     });
   },
+  addItems(fridgeId, items, reason) {
+    return call(async () => {
+      const response = await apiClient.post(`${itemsPath(fridgeId)}bulk/`, {
+        reason,
+        items: items.map(toNewItemBody),
+      });
+      const data = z.object({ items: z.array(z.unknown()) }).parse(response.data);
+      return data.items.map(toFridgeItem);
+    });
+  },
   updateItem(fridgeId, itemId, patch) {
     return call(async () => {
       const response = await apiClient.patch(itemPath(fridgeId, itemId), toPatchBody(patch));
