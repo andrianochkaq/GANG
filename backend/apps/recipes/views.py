@@ -1,0 +1,128 @@
+"""The recipes API: ``/api/recipes/``.
+
+Recipes belong to the person, not to a fridge. Everything here is open to
+signed-in users and shows only their own recipes; somebody else's recipe
+is 404.
+"""
+
+from django.db.models import Exists, OuterRef, Q
+from drf_spectacular.utils import OpenApiParameter, extend_schema
+from rest_framework import status
+from rest_framework.response import Response
+from rest_framework.viewsets import GenericViewSet
+
+from apps.accounts.serializers import ApiErrorSerializer
+from apps.accounts.views.responses import build_validation_error_response
+
+from .models import Recipe, RecipeIngredient, RecipeSource
+from .pagination import RecipeCursorPagination
+from .serializers import (
+    RecipeListSerializer,
+    RecipeQuerySerializer,
+    RecipeSerializer,
+    RecipeWriteSerializer,
+)
+from .services import create_recipe, update_recipe
+
+
+class RecipeViewSet(GenericViewSet):
+    serializer_class = RecipeSerializer
+    pagination_class = RecipeCursorPagination
+    lookup_url_kwarg = "recipe_id"
+    lookup_value_regex = "[0-9a-fA-F-]{36}"
+    http_method_names = ["get", "post", "patch", "delete", "head", "options"]
+
+    def get_queryset(self):
+        return Recipe.objects.filter(user=self.request.user)
+
+    @extend_schema(
+        parameters=[
+            OpenApiParameter(
+                "search",
+                str,
+                description="Part of the title or of an ingredient name",
+            ),
+            OpenApiParameter(
+                "source",
+                str,
+                enum=[source.value for source in RecipeSource],
+                description="Who wrote the recipe",
+            ),
+        ],
+        responses={200: RecipeListSerializer(many=True), 400: ApiErrorSerializer},
+        summary="My recipes, the newest first; search and filter by source",
+    )
+    def list(self, request):
+        query = RecipeQuerySerializer(data=request.query_params)
+        if not query.is_valid():
+            return build_validation_error_response(query)
+        recipes = self.get_queryset()
+        search = query.validated_data.get("search", "").strip()
+        if search:
+            has_ingredient = RecipeIngredient.objects.filter(
+                recipe=OuterRef("pk"),
+                name__icontains=search,
+            )
+            recipes = recipes.filter(
+                Q(title__icontains=search) | Q(Exists(has_ingredient))
+            )
+        source = query.validated_data.get("source")
+        if source is not None:
+            recipes = recipes.filter(source=source)
+        page = self.paginate_queryset(recipes)
+        return self.get_paginated_response(RecipeListSerializer(page, many=True).data)
+
+    @extend_schema(
+        request=RecipeWriteSerializer,
+        responses={201: RecipeSerializer, 400: ApiErrorSerializer},
+        summary="Save a recipe with its ingredients and steps",
+    )
+    def create(self, request):
+        serializer = RecipeWriteSerializer(data=request.data)
+        if not serializer.is_valid():
+            return build_validation_error_response(serializer)
+        recipe = create_recipe(request.user, **serializer.validated_data)
+        return Response(
+            self._build_data(recipe.pk),
+            status=status.HTTP_201_CREATED,
+        )
+
+    @extend_schema(
+        responses={200: RecipeSerializer, 404: ApiErrorSerializer},
+        summary="Show a recipe with its ingredients and steps",
+    )
+    def retrieve(self, request, recipe_id):
+        return Response(self._build_data(self.get_object().pk))
+
+    @extend_schema(
+        request=RecipeWriteSerializer,
+        responses={
+            200: RecipeSerializer,
+            400: ApiErrorSerializer,
+            404: ApiErrorSerializer,
+        },
+        summary="Change a recipe; ingredients or steps that are sent replace the old",
+    )
+    def partial_update(self, request, recipe_id):
+        recipe = self.get_object()
+        serializer = RecipeWriteSerializer(data=request.data, partial=True)
+        if not serializer.is_valid():
+            return build_validation_error_response(serializer)
+        update_recipe(recipe, **serializer.validated_data)
+        return Response(self._build_data(recipe.pk))
+
+    @extend_schema(
+        responses={204: None, 404: ApiErrorSerializer},
+        summary="Delete a recipe",
+    )
+    def destroy(self, request, recipe_id):
+        self.get_object().delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    def _build_data(self, recipe_id):
+        recipe = (
+            self.get_queryset()
+            .prefetch_related("ingredients", "steps")
+            .get(pk=recipe_id)
+        )
+        return RecipeSerializer(recipe).data
