@@ -21,6 +21,7 @@ import HomePage from '../features/home/HomePage';
 import FridgeSwitcher from '../features/fridges/FridgeSwitcher';
 import NotFoundPage from '../features/placeholder/NotFoundPage';
 import PlaceholderPage from '../features/placeholder/PlaceholderPage';
+import ShoppingPage from '../features/shopping/ShoppingPage';
 import { APP_PATHS } from './paths';
 import ProtectedRoute from './ProtectedRoute';
 
@@ -69,7 +70,7 @@ export const routes: RouteObject[] = [
               },
               {
                 path: APP_PATHS.shopping,
-                element: <PlaceholderPage titleKey="shell.nav.shopping" />,
+                element: <ShoppingPage />,
               },
               { path: APP_PATHS.fridge, element: <FridgePage /> },
               { path: APP_PATHS.fridgeAdd, element: <AddProductSheet /> },

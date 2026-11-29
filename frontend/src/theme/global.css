@@ -539,3 +539,46 @@ button { cursor: pointer; }
   .fc-home__shopping { max-width: 560px; border-radius: var(--radius-card-lg); padding: var(--space-20) var(--space-24); }
 }
 .fc-nowrap { white-space: nowrap; }
+
+/* Shopping lists (FC-402, boards Shopping3, NewList, DShopping, DNewList).
+   The first rules are copied from docs/design-system/components.css. */
+.fc-btn--danger { background: var(--surface); color: var(--danger); }
+.fc-tabs { display: flex; gap: var(--space-8); overflow-x: auto; }
+.fc-tab { box-sizing: border-box; flex-shrink: 0; height: var(--size-control-xs); padding: 0 var(--space-14); border: none; border-radius: var(--radius-pill);
+  background: var(--surface); color: var(--text); font-size: 14px; display: inline-flex; align-items: center; text-decoration: none; cursor: pointer; }
+.fc-tab[aria-selected="true"] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.fc-tab--new { background: transparent; border: 1px dashed var(--dashed); font-weight: 600; }
+.fc-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fc-grouplabel { margin: 0; font-size: 13px; font-weight: 600; color: var(--text-secondary); padding-left: var(--space-4); }
+.fc-list--tight { border-radius: var(--radius-xl); padding: 0 var(--space-16); }
+.fc-check { width: 22px; height: 22px; flex-shrink: 0; accent-color: var(--accent); }
+.fc-check:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fc-checkrow { display: flex; align-items: center; gap: var(--space-12); height: 54px; border-bottom: 1px solid var(--divider); font-size: 16px; cursor: pointer; }
+.fc-checkrow:last-child { border-bottom: none; }
+.fc-checkrow__name { flex: 1; min-width: 0; overflow-wrap: break-word; }
+.fc-checkrow__qty { font-size: 14px; color: var(--text-muted); }
+.fc-checkrow input:checked ~ .fc-checkrow__name { color: var(--text-muted); text-decoration: line-through; }
+.fc-banner--tip { background: var(--soft); color: var(--text); font-size: 14px; }
+.fc-choice { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-8); }
+.fc-choice button { min-height: var(--size-control-lg); padding: 0 var(--space-6); border: 1px solid var(--border-input); border-radius: var(--radius-lg); background: var(--surface); font-size: 15px; font-weight: 600; color: var(--text); cursor: pointer; }
+.fc-choice button[aria-checked="true"] { border: 2px solid var(--accent); background: var(--soft); }
+.fc-choice button[disabled] { background: var(--neutral-tile); color: var(--text-subtle); cursor: not-allowed; }
+.fc-choice button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fc-skeleton--row { height: 54px; }
+
+.fc-tabs__list { display: flex; gap: var(--space-8); }
+.fc-shopping__more { order: 2; }
+.fc-shopping__search { position: relative; z-index: 2; }
+.fc-shopping__group { display: flex; flex-direction: column; gap: var(--space-8); }
+.fc-shopping__form { display: flex; flex-direction: column; gap: var(--space-14); }
+.fc-shopping__banner { align-items: center; justify-content: space-between; }
+.fc-shopping__bannertext { flex: 1; min-width: 0; }
+.fc-shopping__bannerlink { min-height: var(--size-control-sm); padding: 0 var(--space-8); border: none; background: transparent; font: inherit; font-size: 14px; font-weight: 600; color: var(--ink); cursor: pointer; }
+.fc-shopping__bannerlink[disabled] { color: var(--text-subtle); cursor: not-allowed; }
+.fc-shopping__bannerlink:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-sm); }
+.fc-shopping__done { margin: 0; font-size: 14px; font-weight: 600; color: var(--ink); }
+.fc-shopping__move { position: sticky; bottom: calc(var(--size-nav) + env(safe-area-inset-bottom, 0px) + var(--space-8)); margin-top: auto; padding-top: var(--space-4); }
+@media (min-width: 1024px) {
+  .fc-shopping { max-width: 640px; margin: 0; }
+  .fc-shopping__move { position: static; }
+}
