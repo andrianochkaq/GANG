@@ -15,6 +15,7 @@ urlpatterns = [
     path("api/", include("apps.receipts.urls")),
     path("api/", include("apps.shopping.urls")),
     path("api/", include("apps.notifications.urls")),
+    path("api/", include("apps.nutrition.urls")),
     path("api/me/", CurrentUserView.as_view(), name="me"),
     path("api/me/profile/", ProfileView.as_view(), name="me-profile"),
     path("api/health/", HealthCheckView.as_view(), name="health"),
