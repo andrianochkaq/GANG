@@ -696,5 +696,70 @@
     "writtenOff_other": "Списано {{count}} продукту.",
     "undoError": "Не вдалося повернути продукти: минуло 10 секунд.",
     "ok": "Зрозуміло"
+  },
+  "water": {
+    "title": "Водний баланс",
+    "subtitle": "Сьогодні",
+    "back": "Назад",
+    "loading": "Завантажуємо воду…",
+    "pill": {
+      "value": "{{total}} / {{goal}} л",
+      "add": "+{{amount}} мл",
+      "aria": "Вода: {{total}} з {{goal}} літрів. Додати {{amount}} мл"
+    },
+    "total": {
+      "value": "{{amount}} л",
+      "ofGoal": "з {{goal}} л сьогодні",
+      "left": "Залишилось {{amount}} л",
+      "reached": "Ціль досягнуто",
+      "progressLabel": "Випито {{percent}}% від цілі"
+    },
+    "quick": {
+      "label": "Швидко додати",
+      "add": "+{{amount}} мл",
+      "aria": "Додати {{amount}} мл"
+    },
+    "settings": {
+      "title": "Налаштування",
+      "showInHeader": "Показувати в шапці",
+      "showInHeaderMeta": "Кнопка в шапці додає 250 мл одним дотиком",
+      "goalMode": "Ціль",
+      "modeManual": "Вручну",
+      "modeAutomatic": "За вагою",
+      "goal": "Ціль на день",
+      "goalValue": "{{amount}} л",
+      "goalDecrease": "Менше на 50 мл",
+      "goalIncrease": "Більше на 50 мл",
+      "weight": "Вага",
+      "weightValue": "{{value}} кг",
+      "weightUnset": "— кг",
+      "weightDecrease": "Менше на 1 кг",
+      "weightIncrease": "Більше на 1 кг",
+      "estimate": "≈ {{amount}} л на день",
+      "weightHint": "Вкажіть вагу — ціль порахується сама."
+    },
+    "log": {
+      "title": "Сьогодні",
+      "amount": "+{{amount}} мл",
+      "remove": "Видалити запис: {{amount}} мл о {{time}}",
+      "empty": "Сьогодні ще нічого не випито."
+    },
+    "banner": {
+      "text": "Випито {{total}} з {{goal}} л — трохи менше, ніж потрібно зараз. Нагадування зникне, коли ви досягнете цілі.",
+      "action": "Додати воду"
+    },
+    "undo": {
+      "added": "Додано {{amount}} мл",
+      "action": "Скасувати"
+    },
+    "disabled": {
+      "text": "Водний баланс вимкнено.",
+      "action": "Увімкнути"
+    },
+    "error": {
+      "load": "Не вдалося завантажити воду.",
+      "retry": "Спробувати ще раз",
+      "save": "Не вдалося зберегти. Спробуйте ще раз."
+    }
   }
 }

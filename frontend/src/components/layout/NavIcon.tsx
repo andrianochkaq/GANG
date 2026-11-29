@@ -18,7 +18,8 @@ export type NavIconName =
   | 'more'
   | 'receipt'
   | 'barcode'
-  | 'send';
+  | 'send'
+  | 'water';
 
 const PATHS: Record<NavIconName, JSX.Element> = {
   fridge: (
@@ -70,6 +71,7 @@ const PATHS: Record<NavIconName, JSX.Element> = {
   forward: <path d="M9 6l6 6-6 6" />,
   send: <path d="M12 19V5M5 12l7-7 7 7" />,
   barcode: <path d="M3 7V4h3M18 4h3v3M21 17v3h-3M6 20H3v-3M7 8v8M10 8v8M13 8v8M16 8v8" />,
+  water: <path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z" />,
   receipt: <path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3" />,
   // Three dots: the menu of a screen (a new icon, drawn in the same stroke style).
   more: (
