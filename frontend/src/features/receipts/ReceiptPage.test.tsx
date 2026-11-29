@@ -123,7 +123,7 @@ describe('ReceiptPage', () => {
   it('is opened from the add product screen', async () => {
     await createMockAuthApi(0).loginEmail('marta@example.com', 'freecook26');
     const router = renderAppAt('/fridge/add');
-    fireEvent.click(await screen.findByRole('link', { name: /Додати з чека/ }));
+    fireEvent.click(await screen.findByRole('link', { name: 'Фото чека' }));
     await waitFor(() => expect(router.getPathname()).toBe('/fridge/receipt'));
   });
 

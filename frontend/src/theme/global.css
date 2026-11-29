@@ -584,13 +584,6 @@ button { cursor: pointer; }
 }
 
 /* Add from a receipt (board Receipt3, FC-405). */
-.fc-addfrom { flex-direction: row; align-items: center; gap: var(--space-12); color: var(--text); text-decoration: none; }
-.fc-addfrom:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.fc-addfrom__icon { width: 44px; height: 44px; flex-shrink: 0; border-radius: var(--radius-lg); background: var(--soft); display: flex; align-items: center; justify-content: center; }
-.fc-addfrom__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.fc-addfrom__title { font-size: 15px; font-weight: 600; }
-.fc-addfrom__meta { font-size: 13px; color: var(--text-subtle); }
-.fc-addfrom__go { display: flex; color: var(--text-subtle); }
 
 .fc-receipt__paper { width: 56px; height: 72px; flex-shrink: 0; box-sizing: border-box; padding: 8px 7px; border-radius: var(--radius-sm); background: var(--neutral-tile); border: 1px solid var(--line);
   display: flex; flex-direction: column; gap: 5px; }
@@ -647,5 +640,25 @@ button { cursor: pointer; }
 @media (min-width: 1024px) {
   .fc-receipt { max-width: 640px; }
 }
-.fc-addfrom__icon svg { width: 22px; height: 22px; }
-.fc-addfrom__go svg, .fc-receiptline__chevron svg { width: 18px; height: 18px; }
+
+/* Add product: barcode and receipt tiles (board AddProduct), the barcode scanner (FC-408). */
+.fc-addtiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-10); }
+.fc-addtile { box-sizing: border-box; min-height: 76px; padding: var(--space-8); border: none; border-radius: var(--radius-card); background: var(--surface); color: var(--text);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-6); font: inherit; font-size: 14px; font-weight: 600; text-align: center; text-decoration: none; cursor: pointer; }
+.fc-addtile svg { width: 24px; height: 24px; flex-shrink: 0; }
+.fc-addtile--accent { background: var(--soft); }
+.fc-addtile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fc-orline { display: flex; align-items: center; gap: var(--space-12); margin: 0; font-size: 13px; color: var(--text-subtle); }
+.fc-orline::before, .fc-orline::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.fc-barcodenote { font-size: 14px; }
+
+.fc-scanner { gap: var(--space-12); }
+.fc-scanner__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-12); }
+.fc-scanner__view { position: relative; overflow: hidden; border-radius: var(--radius-card); background: #1b1a18; aspect-ratio: 4 / 3; }
+.fc-scanner__view[hidden] { display: none; }
+.fc-scanner__video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fc-scanner__frame { position: absolute; left: 12%; right: 12%; top: 30%; bottom: 30%; border: 3px solid #ffffff; border-radius: var(--radius-md); box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.35); }
+.fc-scanner__status { margin: 0; min-height: 20px; font-size: 14px; color: var(--text-secondary); text-align: center; }
+.fc-scanner__status:empty { display: none; }
+.fc-scanner__manual { display: flex; flex-direction: column; gap: var(--space-6); }
+.fc-scanner__manual .fc-btn { flex-shrink: 0; }
