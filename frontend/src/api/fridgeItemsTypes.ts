@@ -37,11 +37,16 @@ export type FridgeItemPatch = Partial<
   Pick<FridgeItem, 'name' | 'category' | 'quantity' | 'expiresAt'>
 >;
 
+// Why stock changed (StockReason on the backend); the history keeps it.
+export type StockReason = 'manual' | 'calories' | 'recipe' | 'receipt' | 'shopping';
+
 export type ConsumeResult = { removed: boolean; item: FridgeItem | null };
 
 export interface FridgeItemsApi {
   listItems(fridgeId: string): Promise<FridgeItem[]>;
   addItem(fridgeId: string, item: NewFridgeItem): Promise<FridgeItem>;
+  // All of them or none (POST items/bulk/, up to MAX_BULK_ITEMS).
+  addItems(fridgeId: string, items: NewFridgeItem[], reason: StockReason): Promise<FridgeItem[]>;
   updateItem(fridgeId: string, itemId: string, patch: FridgeItemPatch): Promise<FridgeItem>;
   consumeItem(fridgeId: string, itemId: string, amount: number): Promise<ConsumeResult>;
   deleteItem(fridgeId: string, itemId: string): Promise<void>;
@@ -53,3 +58,5 @@ export interface FridgeItemsApi {
 export const ITEM_NAME_MAX_LENGTH = 120;
 export const MIN_ITEM_QUANTITY = 0.001;
 export const MAX_ITEM_QUANTITY = 9_999_999;
+// FridgeItemBulkSerializer max_length.
+export const MAX_BULK_ITEMS = 100;

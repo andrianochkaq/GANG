@@ -49,8 +49,8 @@ function fromSuggestion(suggestion: ProductSuggestion | undefined): FormState {
 }
 
 // The add product screen (board AddProduct): name with suggestions,
-// category, amount and unit, use-by date. The barcode (FC-408) and receipt (FC-405)
-// buttons come with their tickets.
+// category, amount and unit, use-by date, and a way to add a whole receipt
+// (FC-405). The barcode button (FC-408) comes with its ticket.
 export default function AddProductSheet() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -141,6 +141,19 @@ export default function AddProductSheet() {
           )}
         </div>
       </header>
+
+      <Link to={APP_PATHS.fridgeReceipt} className="fc-card fc-addfrom">
+        <span className="fc-addfrom__icon" aria-hidden="true">
+          <NavIcon name="receipt" />
+        </span>
+        <span className="fc-addfrom__text">
+          <span className="fc-addfrom__title">{t('receipt.entryTitle')}</span>
+          <span className="fc-addfrom__meta">{t('receipt.entryText')}</span>
+        </span>
+        <span className="fc-addfrom__go" aria-hidden="true">
+          <NavIcon name="forward" />
+        </span>
+      </Link>
 
       <form className="fc-formcard" onSubmit={handleSubmit} noValidate>
         {fridge && (
