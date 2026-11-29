@@ -18,6 +18,7 @@ from .models import (
     FridgeRole,
     MembershipStatus,
 )
+from .ownership import exit_fridge
 
 logger = logging.getLogger(__name__)
 
@@ -46,14 +47,6 @@ def create_default_fridge(user):
     if existing_fridge is not None:
         return existing_fridge
     return create_fridge(user, DEFAULT_FRIDGE_NAME)
-
-
-class FridgeHasMembersError(Exception):
-    """The fridge cannot be deleted: other people still use it."""
-
-
-class OwnerCannotLeaveError(Exception):
-    """The owner cannot leave. Handing the fridge over is FC-708."""
 
 
 def annotate_fridge_summary(fridges):
@@ -117,29 +110,22 @@ def select_fridge(user, fridge):
     user.save(update_fields=["last_fridge"])
 
 
-@transaction.atomic
 def leave_fridge(user, fridge):
-    """Remove the user from the fridge; the owner cannot leave it."""
-    if fridge.owner_id == user.pk:
-        raise OwnerCannotLeaveError
-    FridgeMembership.objects.filter(fridge=fridge, user=user).delete()
-    if user.last_fridge_id == fridge.pk:
-        user.last_fridge = None
-        user.save(update_fields=["last_fridge"])
+    """Take the user out of the fridge; an owner hands it over first.
+
+    See ``ownership.py`` for who gets it and what happens to the links.
+    Returns a ``FridgeExit``.
+    """
+    return exit_fridge(user, fridge)
 
 
-@transaction.atomic
 def delete_fridge(fridge):
-    """Delete a fridge that has no members besides its owner."""
-    # The lock keeps a member from being approved while the fridge is checked.
-    locked_fridge = Fridge.objects.select_for_update().get(pk=fridge.pk)
-    other_members = FridgeMembership.objects.filter(
-        fridge=locked_fridge,
-        status=MembershipStatus.ACTIVE,
-    ).exclude(user=locked_fridge.owner)
-    if other_members.exists():
-        raise FridgeHasMembersError
-    locked_fridge.delete()
+    """Delete a fridge for its owner, unless other active members use it.
+
+    With other active members the owner leaves and the fridge stays for
+    them (see ``ownership.py``). Returns a ``FridgeExit``.
+    """
+    return exit_fridge(fridge.owner, fridge)
 
 
 class InviteNotAllowedError(Exception):

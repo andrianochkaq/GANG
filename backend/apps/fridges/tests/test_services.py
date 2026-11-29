@@ -3,8 +3,6 @@ import pytest
 from apps.accounts.models import User
 from apps.fridges.models import Fridge, FridgeMembership, MembershipStatus
 from apps.fridges.services import (
-    FridgeHasMembersError,
-    OwnerCannotLeaveError,
     annotate_fridge_summary,
     create_fridge,
     delete_fridge,
@@ -114,11 +112,17 @@ def test_leaving_keeps_another_fridge_as_current(fridge):
     assert guest.last_fridge == own_fridge
 
 
-def test_owner_cannot_leave(fridge, owner):
-    with pytest.raises(OwnerCannotLeaveError):
-        leave_fridge(owner, fridge)
+def test_owner_leaves_and_the_fridge_goes_to_a_member(fridge, owner):
+    guest = make_user("olga")
+    add_member(fridge, guest)
 
-    assert FridgeMembership.objects.filter(fridge=fridge, user=owner).exists()
+    result = leave_fridge(owner, fridge)
+
+    fridge.refresh_from_db()
+    assert fridge.owner == guest
+    assert result.new_owner == guest
+    assert not result.was_fridge_deleted
+    assert not FridgeMembership.objects.filter(fridge=fridge, user=owner).exists()
 
 
 # --- deleting ---
@@ -130,13 +134,15 @@ def test_owner_deletes_a_fridge_without_other_members(fridge):
     assert not Fridge.objects.filter(pk=fridge.pk).exists()
 
 
-def test_fridge_with_another_active_member_is_not_deleted(fridge):
-    add_member(fridge, make_user("olga"))
+def test_fridge_with_another_active_member_stays_with_them(fridge):
+    guest = make_user("olga")
+    add_member(fridge, guest)
 
-    with pytest.raises(FridgeHasMembersError):
-        delete_fridge(fridge)
+    result = delete_fridge(fridge)
 
-    assert Fridge.objects.filter(pk=fridge.pk).exists()
+    fridge.refresh_from_db()
+    assert fridge.owner == guest
+    assert not result.was_fridge_deleted
 
 
 def test_a_pending_request_does_not_block_deleting(fridge):
