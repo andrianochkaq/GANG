@@ -11,6 +11,7 @@ from django.utils import timezone
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
 from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.viewsets import GenericViewSet
@@ -19,7 +20,10 @@ from apps.accounts.serializers import ApiErrorSerializer
 from apps.accounts.views.responses import build_validation_error_response
 
 from .food import (
+    RecipeEntryAmountError,
+    RecipeNutritionUnknownError,
     add_food_entry,
+    add_recipe_food_entry,
     list_food_entries,
     summarize_food_day,
     update_food_entry,
@@ -141,13 +145,24 @@ class FoodLogViewSet(GenericViewSet):
     @extend_schema(
         request=FoodLogCreateSerializer,
         responses={201: FoodLogSerializer, 400: ApiErrorSerializer},
-        summary="Add food from the catalog or with a custom name",
+        summary="Add food from the catalog, a custom name or a recipe",
     )
     def create(self, request):
-        serializer = FoodLogCreateSerializer(data=request.data)
+        serializer = FoodLogCreateSerializer(
+            data=request.data, context={"request": request}
+        )
         if not serializer.is_valid():
             return build_validation_error_response(serializer)
-        entry = add_food_entry(request.user, **serializer.validated_data)
+        data = serializer.validated_data
+        if "recipe" in data:
+            try:
+                entry = add_recipe_food_entry(request.user, **data)
+            except RecipeNutritionUnknownError:
+                raise ValidationError(
+                    {"recipe": ["У рецепті немає інгредієнтів із каталогу."]}
+                ) from None
+        else:
+            entry = add_food_entry(request.user, **data)
         return Response(FoodLogSerializer(entry).data, status=status.HTTP_201_CREATED)
 
     @extend_schema(
@@ -171,7 +186,12 @@ class FoodLogViewSet(GenericViewSet):
         serializer = FoodLogUpdateSerializer(data=request.data)
         if not serializer.is_valid():
             return build_validation_error_response(serializer)
-        updated = update_food_entry(entry, **serializer.validated_data)
+        try:
+            updated = update_food_entry(entry, **serializer.validated_data)
+        except RecipeEntryAmountError:
+            raise ValidationError(
+                {"amount_g": ["Для рецепта вага залежить від порцій."]}
+            ) from None
         return Response(FoodLogSerializer(updated).data)
 
     @extend_schema(

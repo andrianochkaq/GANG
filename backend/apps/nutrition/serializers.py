@@ -7,11 +7,14 @@ from apps.products.models import (
     MAX_NUTRIENT_GRAMS_PER_100G,
     CatalogProduct,
 )
+from apps.recipes.models import Recipe
 
 from .models import (
     MAX_FOOD_AMOUNT_G,
+    MAX_RECIPE_SERVINGS,
     MAX_WATER_ENTRY_ML,
     MIN_FOOD_AMOUNT_G,
+    MIN_RECIPE_SERVINGS,
     FoodLog,
     FoodMeal,
     WaterLog,
@@ -82,6 +85,9 @@ class FoodLogSerializer(serializers.ModelSerializer):
             "day",
             "meal",
             "catalog_product",
+            "recipe",
+            "servings",
+            "is_approximate",
             "name",
             "amount_g",
             "kcal",
@@ -98,20 +104,33 @@ class FoodLogSerializer(serializers.ModelSerializer):
 
 
 class FoodLogCreateSerializer(serializers.Serializer):
-    """A food to add: a catalog product, or a custom name with its calories.
+    """A food to add: a catalog product, a custom name, or a recipe.
 
-    Give ``catalog_product`` or ``name``, not both. A custom name needs
-    ``kcal_per_100g``; protein, fat and carbs per 100 g are optional (0).
-    A catalog product brings its own values, so none may be sent with it.
+    Give ``catalog_product``, ``name`` or ``recipe``, only one of them. A
+    custom name needs ``kcal_per_100g``; protein, fat and carbs per 100 g
+    are optional (0). A catalog product brings its own values, so none may
+    be sent with it. A food needs ``amount_g``. A recipe (one of the
+    user's own) needs ``servings`` instead, and brings its own values.
     """
 
     day = serializers.DateField(required=False)
     meal = serializers.ChoiceField(choices=FoodMeal.choices)
     amount_g = _build_amount_field(
-        min_value=MIN_FOOD_AMOUNT_G, max_value=MAX_FOOD_AMOUNT_G
+        min_value=MIN_FOOD_AMOUNT_G, max_value=MAX_FOOD_AMOUNT_G, required=False
     )
     catalog_product = serializers.PrimaryKeyRelatedField(
         queryset=CatalogProduct.objects.all(),
+        required=False,
+    )
+    recipe = serializers.PrimaryKeyRelatedField(
+        queryset=Recipe.objects.none(),
+        required=False,
+    )
+    servings = serializers.DecimalField(
+        max_digits=4,
+        decimal_places=1,
+        min_value=MIN_RECIPE_SERVINGS,
+        max_value=MAX_RECIPE_SERVINGS,
         required=False,
     )
     name = serializers.CharField(max_length=120, required=False)
@@ -120,7 +139,23 @@ class FoodLogCreateSerializer(serializers.Serializer):
     fat_per_100g = _build_per_100g_field(MAX_NUTRIENT_GRAMS_PER_100G)
     carbs_per_100g = _build_per_100g_field(MAX_NUTRIENT_GRAMS_PER_100G)
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        request = self.context.get("request")
+        if request is not None:
+            self.fields["recipe"].queryset = Recipe.objects.filter(user=request.user)
+
     def validate(self, attrs):
+        if "recipe" in attrs:
+            return self._validate_recipe(attrs)
+        if "servings" in attrs:
+            raise serializers.ValidationError(
+                {"servings": ["Порції вказують лише для рецепта."]}
+            )
+        if "amount_g" not in attrs:
+            raise serializers.ValidationError(
+                {"amount_g": ["Вкажіть кількість у грамах."]}
+            )
         per_100g_names = (
             "kcal_per_100g",
             "protein_per_100g",
@@ -141,6 +176,29 @@ class FoodLogCreateSerializer(serializers.Serializer):
                     ]
         elif "kcal_per_100g" not in attrs:
             errors["kcal_per_100g"] = ["Вкажіть калорійність на 100 г."]
+        if errors:
+            raise serializers.ValidationError(errors)
+        return attrs
+
+
+    def _validate_recipe(self, attrs):
+        errors = {}
+        if "catalog_product" in attrs or "name" in attrs:
+            errors["recipe"] = [
+                "Вкажіть або рецепт, або продукт із каталогу, або власну назву."
+            ]
+        if "servings" not in attrs:
+            errors["servings"] = ["Вкажіть кількість порцій."]
+        if "amount_g" in attrs:
+            errors["amount_g"] = ["Для рецепта вкажіть порції, а не вагу."]
+        for field_name in (
+            "kcal_per_100g",
+            "protein_per_100g",
+            "fat_per_100g",
+            "carbs_per_100g",
+        ):
+            if field_name in attrs:
+                errors[field_name] = ["Для рецепта значення беруться з рецепта."]
         if errors:
             raise serializers.ValidationError(errors)
         return attrs

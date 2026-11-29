@@ -7,7 +7,9 @@ numbers, so they equal the sum of the entries exactly. Totals are compared
 with the goals of the user's ``UserProfile`` (a goal that is not set stays
 empty, and nothing is left to compare).
 
-Recipe entries are added later (FC-804).
+A recipe entry is a recipe and a number of servings. Its nutrition comes
+from ``apps.recipes.services.nutrition``; when some ingredients are not in
+the catalog, the entry is marked approximate.
 """
 
 from dataclasses import dataclass
@@ -16,8 +18,10 @@ from decimal import ROUND_HALF_UP, Decimal
 from django.utils import timezone
 
 from apps.accounts.models import UserProfile
+from apps.products.models import MAX_KCAL_PER_100G, MAX_NUTRIENT_GRAMS_PER_100G
+from apps.recipes.services.nutrition import calculate_recipe_nutrition
 
-from .models import FoodLog, FoodMeal
+from .models import MIN_FOOD_AMOUNT_G, FoodLog, FoodMeal
 from .water import get_local_date
 
 NUTRIENT_STEP = Decimal("0.1")
@@ -27,6 +31,14 @@ ZERO = Decimal("0.0")
 
 class FoodEntryNotFoundError(Exception):
     """The entry does not exist or belongs to somebody else."""
+
+
+class RecipeNutritionUnknownError(Exception):
+    """No ingredient of the recipe is in the catalog, so nothing can be counted."""
+
+
+class RecipeEntryAmountError(Exception):
+    """The weight of a recipe entry cannot be set; it follows the servings."""
 
 
 @dataclass(frozen=True)
@@ -118,12 +130,51 @@ def add_food_entry(
     )
 
 
+def add_recipe_food_entry(user, *, recipe, servings, meal, day=None):
+    """Record ``servings`` servings of ``recipe`` eaten by ``user``.
+
+    The recipe must be the user's. Raises ``RecipeNutritionUnknownError``
+    when no ingredient could be counted.
+    """
+    servings = Decimal(servings)
+    nutrition = calculate_recipe_nutrition(recipe, servings)
+    if nutrition.grams < MIN_FOOD_AMOUNT_G:
+        raise RecipeNutritionUnknownError(str(recipe.pk))
+    return FoodLog.objects.create(
+        user=user,
+        day=day or get_local_date(timezone.now()),
+        meal=meal,
+        recipe=recipe,
+        servings=servings,
+        is_approximate=nutrition.is_approximate,
+        name=recipe.title[:120],
+        amount_g=nutrition.grams,
+        kcal_per_100g=_get_per_100g(nutrition.kcal, nutrition.grams, MAX_KCAL_PER_100G),
+        protein_per_100g=_get_per_100g(
+            nutrition.protein_g, nutrition.grams, MAX_NUTRIENT_GRAMS_PER_100G
+        ),
+        fat_per_100g=_get_per_100g(
+            nutrition.fat_g, nutrition.grams, MAX_NUTRIENT_GRAMS_PER_100G
+        ),
+        carbs_per_100g=_get_per_100g(
+            nutrition.carbs_g, nutrition.grams, MAX_NUTRIENT_GRAMS_PER_100G
+        ),
+        kcal=nutrition.kcal,
+        protein_g=nutrition.protein_g,
+        fat_g=nutrition.fat_g,
+        carbs_g=nutrition.carbs_g,
+    )
+
+
 def update_food_entry(entry, *, meal=None, amount_g=None, day=None):
     """Change the meal, the day or the amount of an entry; return it.
 
     A new amount is worked out again from the values per 100 g that the
-    entry already keeps.
+    entry already keeps. The weight of a recipe entry cannot change (delete
+    it and add the recipe again with the servings you want).
     """
+    if amount_g is not None and entry.recipe_id is not None:
+        raise RecipeEntryAmountError(str(entry.pk))
     if meal is not None:
         entry.meal = meal
     if day is not None:
@@ -183,6 +234,12 @@ def summarize_food_day(user, day=None):
         goals=goals,
         remaining=_calculate_remaining(totals, goals),
     )
+
+
+def _get_per_100g(amount, grams, maximum):
+    """Nutrition per 100 g kept with a recipe entry, within the field's range."""
+    value = amount * GRAMS_PER_PORTION_BASE / grams
+    return min(value.quantize(NUTRIENT_STEP, rounding=ROUND_HALF_UP), Decimal(maximum))
 
 
 def _scale(per_100g, amount_g):

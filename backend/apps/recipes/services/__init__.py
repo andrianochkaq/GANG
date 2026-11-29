@@ -13,7 +13,7 @@ from apps.fridges.models import Fridge
 from apps.products.models import ProductUnit
 from core.ai.client import is_ai_configured
 
-from .models import (
+from ..models import (
     MAX_COOK_TIME_MINUTES,
     Recipe,
     RecipeIngredient,
@@ -22,7 +22,7 @@ from .models import (
     RecipeSource,
     RecipeStep,
 )
-from .tasks import generate_recipe_photo
+from ..tasks import generate_recipe_photo
 
 MAX_NAME_LENGTH = 120
 MIN_QUANTITY = Decimal("0.001")
