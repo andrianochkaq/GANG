@@ -274,9 +274,7 @@ def test_the_task_keeps_the_picture_and_marks_it_as_ai_generated(
     assert user_id == pending_recipe.user_id
 
 
-def test_a_failing_model_leaves_the_recipe_without_a_photo(
-    pending_recipe, monkeypatch
-):
+def test_a_failing_model_leaves_the_recipe_without_a_photo(pending_recipe, monkeypatch):
     def fail(**_):
         raise AiRequestError("HTTP 500")
 
