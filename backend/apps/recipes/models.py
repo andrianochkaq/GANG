@@ -41,10 +41,7 @@ class RecipePhotoStatus(models.TextChoices):
 # What the app shows next to a recipe for a status that needs words.
 RECIPE_PHOTO_MESSAGES = {
     RecipePhotoStatus.FAILED: "Не вдалося створити фото. Спробуйте ще раз.",
-    RecipePhotoStatus.LIMIT_REACHED: (
-        "Денний ліміт фото вичерпано. Рецепт збережено без фото, "
-        "спробуйте завтра."
-    ),
+    RecipePhotoStatus.LIMIT_REACHED: "Денний ліміт фото вичерпано, спробуйте завтра.",
 }
 
 
