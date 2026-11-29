@@ -8,6 +8,7 @@ import os
 from datetime import timedelta
 from pathlib import Path
 
+from celery.schedules import crontab
 from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
@@ -232,3 +233,12 @@ OPEN_FOOD_FACTS_TIMEOUT_SECONDS = int(
 CELERY_BROKER_URL = REDIS_URL
 CELERY_RESULT_BACKEND = REDIS_URL
 CELERY_TIMEZONE = TIME_ZONE
+
+# Scheduled jobs (celery beat). The times are in CELERY_TIMEZONE.
+CELERY_BEAT_SCHEDULE = {
+    # Every hour on the hour; the job itself keeps to each user's active hours.
+    "send-water-reminders": {
+        "task": "apps.nutrition.tasks.send_water_reminders",
+        "schedule": crontab(minute=0),
+    },
+}
