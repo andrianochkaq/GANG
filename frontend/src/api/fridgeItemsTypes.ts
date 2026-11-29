@@ -42,6 +42,26 @@ export type StockReason = 'manual' | 'calories' | 'recipe' | 'receipt' | 'shoppi
 
 export type ConsumeResult = { removed: boolean; item: FridgeItem | null };
 
+// One line of a write-off: how much to take out of one item. `unit` may be
+// any unit that converts to the item's own (g and kg, ml and l).
+export type WriteOffLineInput = { item: string; amount: number; unit?: ProductUnit };
+
+export type WriteOffReason = Extract<StockReason, 'recipe' | 'calories' | 'manual'>;
+
+// What a write-off took out (in each item's own unit); it can be undone
+// until `undoUntil` (10 seconds).
+export type WriteOff = {
+  id: string;
+  undoUntil: string;
+  lines: {
+    item: string;
+    name: string;
+    quantity: number;
+    unit: ProductUnit;
+    isItemRemoved: boolean;
+  }[];
+};
+
 export interface FridgeItemsApi {
   listItems(fridgeId: string): Promise<FridgeItem[]>;
   addItem(fridgeId: string, item: NewFridgeItem): Promise<FridgeItem>;
@@ -52,6 +72,10 @@ export interface FridgeItemsApi {
   deleteItem(fridgeId: string, itemId: string): Promise<void>;
   // Up to 50 items, the most urgent first (GET items/use-first/).
   listUseFirst(fridgeId: string): Promise<FridgeItem[]>;
+  // Several items at once, all of them or none (POST write-off/, FC-505).
+  writeOff(fridgeId: string, lines: WriteOffLineInput[], reason: WriteOffReason): Promise<WriteOff>;
+  // Puts everything back; gives the items as they are after it.
+  undoWriteOff(fridgeId: string, writeOffId: string): Promise<FridgeItem[]>;
 }
 
 // NAME_MAX_LENGTH and the quantity field of the products serializers.

@@ -52,8 +52,12 @@ export type ChefMessagePair = { userMessage: ChefMessage; assistantMessage: Chef
 export type ChefRecipeView = {
   id: string;
   message: string;
+  // The fridge of the conversation: what gets written off.
+  fridge: string;
   recipeIndex: number;
   title: string;
+  // The recipe as the Chef wrote it; null if it no longer reads.
+  recipe: ChefRecipe | null;
   isCooked: boolean | null;
 };
 
@@ -65,6 +69,8 @@ export interface ChefApi {
   sendMessage(conversationId: string, text: string): Promise<ChefMessagePair>;
   recordRecipeView(messageId: string, recipeIndex: number): Promise<ChefRecipeView>;
   answerRecipeView(recipeViewId: string, isCooked: boolean): Promise<ChefRecipeView>;
+  // Opened in the last 24 h and not answered yet, the newest first.
+  listPendingRecipeViews(): Promise<ChefRecipeView[]>;
 }
 
 // ChefMessageCreateSerializer.text max_length.

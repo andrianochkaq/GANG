@@ -14,7 +14,7 @@ import RecipeCard from './RecipeCard';
 import {
   isPendingMessage,
   useChefConversation,
-  useMarkCooked,
+  useCookedButton,
   useSendChefMessage,
 } from './useChef';
 
@@ -45,10 +45,9 @@ export default function ChefPage() {
     Boolean(promptRef.current),
   );
   const send = useSendChefMessage(fridgeId ?? '');
-  const markCooked = useMarkCooked();
+  const cookedButton = useCookedButton();
   const [draft, setDraft] = useState('');
   const [sendError, setSendError] = useState<string | null>(null);
-  const [cooked, setCooked] = useState<ReadonlySet<string>>(new Set());
   const [added, setAdded] = useState<Record<string, string>>({});
   const [missingFor, setMissingFor] = useState<RecipeRef | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -95,12 +94,7 @@ export default function ChefPage() {
   }
 
   function cook({ messageId, index }: RecipeRef) {
-    markCooked.mutate(
-      { messageId, recipeIndex: index },
-      {
-        onSuccess: () => setCooked((current) => new Set([...current, recipeKey(messageId, index)])),
-      },
-    );
+    cookedButton.mutate({ messageId, recipeIndex: index });
   }
 
   function renderMessage(message: ChefMessage) {
@@ -124,8 +118,7 @@ export default function ChefPage() {
             <RecipeCard
               key={key}
               recipe={recipe}
-              isCooked={cooked.has(key)}
-              isMarkingCooked={markCooked.isPending}
+              isMarkingCooked={cookedButton.isPending}
               addedNote={added[key] ?? null}
               onCooked={() => cook(ref)}
               onOtherIdea={() => say(t('chef.otherIdeaPrompt', { title: recipe.title }))}

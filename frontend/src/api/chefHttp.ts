@@ -61,6 +61,8 @@ const conversationSchema = z.object({
 const recipeViewSchema = z.object({
   id: z.string(),
   message: z.string(),
+  fridge: z.string(),
+  recipe: z.unknown().optional(),
   recipe_index: z.number(),
   title: z.string(),
   is_cooked: z.boolean().nullable(),
@@ -122,6 +124,8 @@ export function toRecipeView(data: unknown): ChefRecipeView {
   return {
     id: view.id,
     message: view.message,
+    fridge: view.fridge,
+    recipe: toRecipe(view.recipe),
     recipeIndex: view.recipe_index,
     title: view.title,
     isCooked: view.is_cooked,
@@ -184,6 +188,13 @@ export const httpChefApi: ChefApi = {
         recipe_index: recipeIndex,
       });
       return toRecipeView(response.data);
+    });
+  },
+  listPendingRecipeViews() {
+    return call(async () => {
+      const response = await apiClient.get(`${CHEF_RECIPE_VIEWS_PATH}pending/`);
+      const data = z.object({ recipe_views: z.array(z.unknown()) }).parse(response.data);
+      return data.recipe_views.map(toRecipeView);
     });
   },
   answerRecipeView(recipeViewId, isCooked) {
