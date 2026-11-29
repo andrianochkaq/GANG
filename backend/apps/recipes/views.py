@@ -8,21 +8,31 @@ is 404.
 from django.db.models import Exists, OuterRef, Q
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
+from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.viewsets import GenericViewSet
 
 from apps.accounts.serializers import ApiErrorSerializer
-from apps.accounts.views.responses import build_validation_error_response
+from apps.accounts.views.responses import (
+    build_error_response,
+    build_validation_error_response,
+)
 
 from .models import Recipe, RecipeIngredient, RecipeSource
 from .pagination import RecipeCursorPagination
 from .serializers import (
+    RecipeFromChefSerializer,
     RecipeListSerializer,
     RecipeQuerySerializer,
     RecipeSerializer,
     RecipeWriteSerializer,
 )
-from .services import create_recipe, update_recipe
+from .services import (
+    ChefRecipeNotFoundError,
+    create_recipe,
+    save_chef_recipe,
+    update_recipe,
+)
 
 
 class RecipeViewSet(GenericViewSet):
@@ -85,6 +95,38 @@ class RecipeViewSet(GenericViewSet):
         return Response(
             self._build_data(recipe.pk),
             status=status.HTTP_201_CREATED,
+        )
+
+    @extend_schema(
+        request=RecipeFromChefSerializer,
+        responses={
+            200: RecipeSerializer,
+            201: RecipeSerializer,
+            400: ApiErrorSerializer,
+            404: ApiErrorSerializer,
+        },
+        summary="Save a recipe of the AI Chef; saving it again returns the first copy",
+    )
+    @action(detail=False, methods=["post"], url_path="from-chef")
+    def from_chef(self, request):
+        serializer = RecipeFromChefSerializer(data=request.data)
+        if not serializer.is_valid():
+            return build_validation_error_response(serializer)
+        try:
+            recipe, is_new = save_chef_recipe(
+                request.user,
+                serializer.validated_data["message"],
+                serializer.validated_data["recipe_index"],
+            )
+        except ChefRecipeNotFoundError:
+            return build_error_response(
+                "recipe_not_found",
+                "Рецепт не знайдено.",
+                status.HTTP_404_NOT_FOUND,
+            )
+        return Response(
+            self._build_data(recipe.pk),
+            status=status.HTTP_201_CREATED if is_new else status.HTTP_200_OK,
         )
 
     @extend_schema(
