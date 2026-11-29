@@ -1,5 +1,6 @@
 """Serializers of the fridge items API."""
 
+from datetime import datetime
 from decimal import Decimal
 
 from rest_framework import serializers
@@ -9,6 +10,7 @@ from .models import (
     Category,
     FridgeItem,
     ProductUnit,
+    StockMovement,
     StockReason,
     WriteOff,
     WriteOffLine,
@@ -20,6 +22,10 @@ from .services.suggestions import SuggestionSource
 NAME_MAX_LENGTH = 120
 MIN_QUANTITY = Decimal("0.001")
 MAX_BULK_ITEMS = 100
+ACTIVITY_KIND_ADDED = "added"
+ACTIVITY_KIND_INCREASED = "increased"
+ACTIVITY_KIND_DECREASED = "decreased"
+ACTIVITY_KIND_REMOVED = "removed"
 WRITE_OFF_REASONS = [
     (StockReason.RECIPE.value, StockReason.RECIPE.label),
     (StockReason.CALORIES.value, StockReason.CALORIES.label),
@@ -42,10 +48,40 @@ def _build_reason_field():
     )
 
 
+def read_user_name(user):
+    """The name to show for a user: their name, else their nickname."""
+    if user is None:
+        return ""
+    return user.name or user.nickname
+
+
+def find_last_movement(item):
+    """The latest change of the item's quantity, or ``None`` without history.
+
+    A list view loads it for every item at once into ``recent_movements``;
+    anywhere else it is read here, once per item.
+    """
+    recent_movements = getattr(item, "recent_movements", None)
+    if recent_movements is None:
+        recent_movements = list(item.movements.select_related("user")[:1])
+        item.recent_movements = recent_movements
+    return recent_movements[0] if recent_movements else None
+
+
 class FridgeItemSerializer(serializers.ModelSerializer):
-    """A fridge item as the client sees it."""
+    """A fridge item as the client sees it.
+
+    ``added_by`` is who put it in. ``last_changed_by`` and
+    ``last_changed_at`` come from the quantity history; they are empty for
+    an item with no history, or whose last change was made by a user who
+    is gone.
+    """
 
     category = serializers.SlugRelatedField(slug_field="slug", read_only=True)
+    added_by_name = serializers.SerializerMethodField()
+    last_changed_by = serializers.SerializerMethodField()
+    last_changed_by_name = serializers.SerializerMethodField()
+    last_changed_at = serializers.SerializerMethodField()
 
     class Meta:
         model = FridgeItem
@@ -59,9 +95,30 @@ class FridgeItemSerializer(serializers.ModelSerializer):
             "expires_at",
             "opened_at",
             "added_by",
+            "added_by_name",
+            "last_changed_by",
+            "last_changed_by_name",
+            "last_changed_at",
             "created_at",
         ]
         read_only_fields = fields
+
+    def get_added_by_name(self, item) -> str:
+        return read_user_name(item.added_by)
+
+    def get_last_changed_by(self, item) -> str | None:
+        movement = find_last_movement(item)
+        if movement is None or movement.user_id is None:
+            return None
+        return str(movement.user_id)
+
+    def get_last_changed_by_name(self, item) -> str:
+        movement = find_last_movement(item)
+        return "" if movement is None else read_user_name(movement.user)
+
+    def get_last_changed_at(self, item) -> datetime | None:
+        movement = find_last_movement(item)
+        return None if movement is None else movement.at
 
 
 class FridgeItemLineSerializer(serializers.Serializer):
@@ -203,6 +260,53 @@ class ProductSuggestionSerializer(serializers.Serializer):
 
 class ProductSuggestionListSerializer(serializers.Serializer):
     suggestions = ProductSuggestionSerializer(many=True)
+
+
+class FridgeActivitySerializer(serializers.ModelSerializer):
+    """One change of a quantity in the fridge, for the activity list.
+
+    ``kind`` says what happened: ``added`` (a new item), ``increased``,
+    ``decreased`` or ``removed`` (nothing is left). ``item`` is empty once
+    the item is removed; ``item_name`` and ``unit`` still tell what it was.
+    """
+
+    kind = serializers.SerializerMethodField()
+    user_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = StockMovement
+        fields = [
+            "id",
+            "item",
+            "item_name",
+            "unit",
+            "delta",
+            "quantity_after",
+            "reason",
+            "kind",
+            "user",
+            "user_name",
+            "at",
+        ]
+        read_only_fields = fields
+
+    def get_kind(self, movement) -> str:
+        if movement.quantity_after == 0:
+            return ACTIVITY_KIND_REMOVED
+        if movement.delta > 0 and movement.quantity_after == movement.delta:
+            return ACTIVITY_KIND_ADDED
+        if movement.delta > 0:
+            return ACTIVITY_KIND_INCREASED
+        return ACTIVITY_KIND_DECREASED
+
+    def get_user_name(self, movement) -> str:
+        return read_user_name(movement.user)
+
+
+class FridgeActivityListSerializer(serializers.Serializer):
+    """The latest changes in a fridge, the newest first."""
+
+    activity = FridgeActivitySerializer(many=True)
 
 
 class WriteOffLineCreateSerializer(serializers.Serializer):

@@ -3,6 +3,7 @@ from rest_framework.routers import SimpleRouter
 
 from .views import (
     BarcodeLookupView,
+    FridgeActivityView,
     FridgeItemViewSet,
     WriteOffUndoView,
     WriteOffView,
@@ -20,6 +21,11 @@ urlpatterns = [
         "products/barcodes/<str:barcode>/",
         BarcodeLookupView.as_view(),
         name="product-barcode",
+    ),
+    path(
+        "fridges/<uuid:fridge_id>/activity/",
+        FridgeActivityView.as_view(),
+        name="fridge-activity",
     ),
     path(
         "fridges/<uuid:fridge_id>/write-off/",

@@ -2,6 +2,7 @@
 
 Fridge items: list, add, change, remove, consume, suggest, use first.
 Write-off: several items out in one request, and its undo (10 seconds).
+Activity: the last 50 changes of quantities in the fridge.
 They live under ``/api/fridges/<fridge_id>/items/`` and are open to
 the active members of that fridge only; anybody else gets 404
 (``IsFridgeMember``). The rules are in ``services/stock.py``; suggestions
@@ -12,6 +13,7 @@ is done by ``services/barcode.py``.
 
 from dataclasses import asdict
 
+from django.db.models import Prefetch
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
 from rest_framework.decorators import action
@@ -28,10 +30,12 @@ from apps.accounts.views.responses import (
 from apps.fridges.models import Fridge
 from apps.fridges.permissions import IsFridgeMember
 
-from .models import FridgeItem, ProductUnit, WriteOff
+from .models import FridgeItem, ProductUnit, StockMovement, WriteOff
 from .pagination import FridgeItemCursorPagination
 from .serializers import (
     BarcodeProductSerializer,
+    FridgeActivityListSerializer,
+    FridgeActivitySerializer,
     FridgeItemBulkResponseSerializer,
     FridgeItemBulkSerializer,
     FridgeItemConsumeResponseSerializer,
@@ -68,6 +72,8 @@ from .services.suggestions import suggest_products
 from .services.units import UnitConversionError
 from .services.use_first import list_use_first_items
 
+ACTIVITY_LIMIT = 50
+
 
 class FridgeItemViewSet(GenericViewSet):
     permission_classes = [IsFridgeMember]
@@ -78,8 +84,16 @@ class FridgeItemViewSet(GenericViewSet):
     http_method_names = ["get", "post", "patch", "delete", "head", "options"]
 
     def get_queryset(self):
-        items = FridgeItem.objects.select_related("category", "fridge")
-        return items.filter(fridge_id=self.kwargs["fridge_id"])
+        # The latest movement of every item comes in one extra query.
+        latest_movement = Prefetch(
+            "movements",
+            queryset=StockMovement.objects.select_related("user")[:1],
+            to_attr="recent_movements",
+        )
+        items = FridgeItem.objects.select_related("category", "fridge", "added_by")
+        return items.filter(fridge_id=self.kwargs["fridge_id"]).prefetch_related(
+            latest_movement
+        )
 
     @extend_schema(
         parameters=[
@@ -325,6 +339,21 @@ class WriteOffUndoView(APIView):
                 status.HTTP_400_BAD_REQUEST,
             )
         return Response({"items": FridgeItemSerializer(items, many=True).data})
+
+
+class FridgeActivityView(APIView):
+    """``GET /api/fridges/<fridge_id>/activity/``: the latest changes."""
+
+    permission_classes = [IsFridgeMember]
+
+    @extend_schema(
+        responses={200: FridgeActivityListSerializer, 404: ApiErrorSerializer},
+        summary="The last 50 changes of quantities in the fridge, newest first",
+    )
+    def get(self, request, fridge_id):
+        movements = StockMovement.objects.filter(fridge_id=fridge_id)
+        latest = movements.select_related("user")[:ACTIVITY_LIMIT]
+        return Response({"activity": FridgeActivitySerializer(latest, many=True).data})
 
 
 class BarcodeLookupView(APIView):
