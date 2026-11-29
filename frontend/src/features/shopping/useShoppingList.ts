@@ -103,9 +103,7 @@ export function useToggleShoppingItem(fridgeId: string, listId: string) {
     mutationFn: ({ item, isBought }: { item: ShoppingItem; isBought: boolean }) =>
       shoppingListsApi.updateItem(fridgeId, listId, item.id, { isBought }),
     onMutate: ({ item, isBought }) =>
-      cache.apply((items) =>
-        items.map((row) => (row.id === item.id ? { ...row, isBought } : row)),
-      ),
+      cache.apply((items) => items.map((row) => (row.id === item.id ? { ...row, isBought } : row))),
     onError: (_error, _variables, snapshot) => cache.rollback(snapshot),
     onSuccess: (item) => cache.set((items) => replaceItem(items, item)),
     onSettled: () => {
