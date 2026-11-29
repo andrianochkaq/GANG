@@ -1,4 +1,5 @@
 import datetime
+from datetime import date
 
 import pytest
 from django.utils import timezone
@@ -18,12 +19,12 @@ EVERY_FIELD = {
     "goal": "lose",
     "is_water_enabled": True,
     "water_goal_ml": 2400,
-    "water_mode": "automatic",
+    "water_mode": "manual",
     "water_active_from": "07:30",
     "water_active_until": "21:00",
     "has_water_in_header": True,
     "is_calories_enabled": True,
-    "calories_mode": "automatic",
+    "calories_mode": "manual",
     "kcal_goal": 2100,
     "protein_goal_g": 120,
     "fat_goal_g": 70,
@@ -100,7 +101,7 @@ def test_turning_water_off_hides_it_but_keeps_the_settings(user):
     assert response.status_code == 200
     assert response.data["is_water_enabled"] is False
     assert response.data["water_goal_ml"] == 2400
-    assert response.data["water_mode"] == "automatic"
+    assert response.data["water_mode"] == "manual"
     assert response.data["water_active_from"] == "07:30"
     assert response.data["has_water_in_header"] is True
 
@@ -239,3 +240,148 @@ def test_profile_goes_with_the_user(user):
     user.delete()
 
     assert UserProfile.objects.count() == 0
+
+
+def automatic_profile_fields():
+    return {
+        "weight_kg": "80",
+        "height_cm": 180,
+        "birth_year": date.today().year - 30,
+        "activity_level": "moderate",
+        "goal": "maintain",
+        "water_mode": "automatic",
+        "calories_mode": "automatic",
+    }
+
+
+def test_automatic_mode_works_out_water_and_nutrition_goals():
+    man = make_user("ivan", gender="male")
+
+    response = client_for(man).patch(
+        PROFILE_URL, automatic_profile_fields(), format="json"
+    )
+
+    assert response.status_code == 200
+    assert response.data["water_goal_ml"] == 2400
+    assert response.data["kcal_goal"] == 2759
+    assert response.data["protein_goal_g"] == 128
+    assert response.data["fat_goal_g"] == 77
+    assert response.data["carbs_goal_g"] == 389
+
+
+def test_changing_the_weight_recalculates_goals_in_automatic_mode():
+    man = make_user("ivan", gender="male")
+    client_for(man).patch(PROFILE_URL, automatic_profile_fields(), format="json")
+
+    response = client_for(man).patch(PROFILE_URL, {"weight_kg": "90"}, format="json")
+
+    assert response.data["water_goal_ml"] == 2700
+    assert response.data["kcal_goal"] == 2914
+    assert response.data["protein_goal_g"] == 144
+
+
+def test_changing_the_goal_or_activity_recalculates_calories():
+    man = make_user("ivan", gender="male")
+    client_for(man).patch(PROFILE_URL, automatic_profile_fields(), format="json")
+
+    lose = client_for(man).patch(PROFILE_URL, {"goal": "lose"}, format="json")
+    active = client_for(man).patch(
+        PROFILE_URL, {"goal": "maintain", "activity_level": "active"}, format="json"
+    )
+
+    assert lose.data["kcal_goal"] == 2345
+    assert active.data["kcal_goal"] == 3071
+
+
+def test_changing_the_weight_keeps_the_goals_in_manual_mode():
+    man = make_user("ivan", gender="male")
+    client_for(man).patch(
+        PROFILE_URL,
+        {
+            **automatic_profile_fields(),
+            "water_mode": "manual",
+            "calories_mode": "manual",
+        },
+        format="json",
+    )
+    client_for(man).patch(
+        PROFILE_URL,
+        {"water_goal_ml": 1800, "kcal_goal": 2000, "protein_goal_g": 100},
+        format="json",
+    )
+
+    response = client_for(man).patch(PROFILE_URL, {"weight_kg": "95"}, format="json")
+
+    assert response.data["water_goal_ml"] == 1800
+    assert response.data["kcal_goal"] == 2000
+    assert response.data["protein_goal_g"] == 100
+
+
+def test_only_the_goal_in_automatic_mode_follows_the_weight():
+    man = make_user("ivan", gender="male")
+    client_for(man).patch(
+        PROFILE_URL,
+        {**automatic_profile_fields(), "calories_mode": "manual", "kcal_goal": 2000},
+        format="json",
+    )
+
+    response = client_for(man).patch(PROFILE_URL, {"weight_kg": "90"}, format="json")
+
+    assert response.data["water_goal_ml"] == 2700
+    assert response.data["kcal_goal"] == 2000
+
+
+def test_switching_to_automatic_mode_works_out_the_goals_at_once():
+    man = make_user("ivan", gender="male")
+    manual_fields = {
+        **automatic_profile_fields(),
+        "water_mode": "manual",
+        "calories_mode": "manual",
+    }
+    client_for(man).patch(PROFILE_URL, manual_fields, format="json")
+
+    response = client_for(man).patch(
+        PROFILE_URL,
+        {"water_mode": "automatic", "calories_mode": "automatic"},
+        format="json",
+    )
+
+    assert response.data["water_goal_ml"] == 2400
+    assert response.data["kcal_goal"] == 2759
+
+
+def test_a_goal_typed_in_automatic_mode_is_replaced():
+    man = make_user("ivan", gender="male")
+
+    response = client_for(man).patch(
+        PROFILE_URL,
+        {**automatic_profile_fields(), "water_goal_ml": 5000, "kcal_goal": 900},
+        format="json",
+    )
+
+    assert response.data["water_goal_ml"] == 2400
+    assert response.data["kcal_goal"] == 2759
+
+
+def test_automatic_calories_wait_for_the_gender(user):
+    response = client_for(user).patch(
+        PROFILE_URL, automatic_profile_fields(), format="json"
+    )
+
+    assert response.status_code == 200
+    assert response.data["water_goal_ml"] == 2400
+    assert response.data["kcal_goal"] is None
+    assert response.data["protein_goal_g"] is None
+
+
+def test_automatic_calories_wait_for_the_missing_measurements():
+    man = make_user("ivan", gender="male")
+
+    response = client_for(man).patch(
+        PROFILE_URL,
+        {"weight_kg": "80", "water_mode": "automatic", "calories_mode": "automatic"},
+        format="json",
+    )
+
+    assert response.data["water_goal_ml"] == 2400
+    assert response.data["kcal_goal"] is None

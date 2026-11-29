@@ -11,6 +11,7 @@ from rest_framework import serializers
 from apps.accounts.models import User, UserProfile
 from apps.accounts.services.codes import CODE_LENGTH
 from apps.accounts.validators import normalize_phone_number
+from apps.nutrition.services import apply_automatic_goals
 
 
 class PhoneCodeRequestSerializer(serializers.Serializer):
@@ -160,6 +161,7 @@ class ProfileSerializer(serializers.ModelSerializer):
     ``gender`` is read-only here: it changes in ``/api/me/`` and is the
     sex of the calorie formula. Measurements and calorie goals may be
     cleared with ``null``. Water or calories turned off keep their goals.
+    In automatic mode the goals are worked out from the measurements.
     """
 
     gender = serializers.CharField(source="user.gender", read_only=True)
@@ -197,6 +199,18 @@ class ProfileSerializer(serializers.ModelSerializer):
             "fat_goal_g": {"min_value": 0, "max_value": 1000},
             "carbs_goal_g": {"min_value": 0, "max_value": 1000},
         }
+
+    def update(self, instance, validated_data):
+        """Save the changes, then work out the goals that are automatic.
+
+        An automatic goal always follows the measurements, so a value typed
+        for it in the same request is replaced. A manual goal is kept.
+        """
+        for field_name, value in validated_data.items():
+            setattr(instance, field_name, value)
+        apply_automatic_goals(instance)
+        instance.save()
+        return instance
 
     def validate_birth_year(self, value):
         if value is None:
