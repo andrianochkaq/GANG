@@ -7,7 +7,6 @@ from django.utils import timezone
 from apps.accounts.models import User
 from apps.fridges.models import (
     Fridge,
-    FridgeInvite,
     FridgeMembership,
     FridgeRole,
     MembershipStatus,
@@ -18,7 +17,7 @@ from apps.fridges.ownership import (
     exit_fridge,
     find_next_owner,
 )
-from apps.fridges.services import create_fridge
+from apps.fridges.services import create_fridge, create_invite
 
 pytestmark = pytest.mark.django_db
 
@@ -118,7 +117,7 @@ def test_the_current_fridge_of_a_leaver_is_cleared(fridge, owner):
 def test_the_links_of_a_leaver_are_revoked(fridge, owner):
     guest = make_user("olga")
     add_member(fridge, guest)
-    invite = FridgeInvite.objects.create(fridge=fridge, created_by=guest)
+    invite = create_invite(fridge, guest, max_uses=1)
 
     exit_fridge(guest, fridge)
 
@@ -129,7 +128,7 @@ def test_the_links_of_a_leaver_are_revoked(fridge, owner):
 def test_a_waiting_request_passes_to_the_owner(fridge, owner):
     guest = make_user("olga")
     add_member(fridge, guest)
-    invite = FridgeInvite.objects.create(fridge=fridge, created_by=guest)
+    invite = create_invite(fridge, guest, max_uses=1)
     asker = make_user("petro")
     add_member(fridge, asker, status=MembershipStatus.PENDING, invite=invite)
 
@@ -145,7 +144,7 @@ def test_a_waiting_request_passes_to_the_owner(fridge, owner):
 def test_the_link_of_an_owner_passes_to_the_new_owner(fridge, owner):
     guest = make_user("olga")
     add_member(fridge, guest)
-    invite = FridgeInvite.objects.create(fridge=fridge, created_by=owner)
+    invite = create_invite(fridge, owner, max_uses=1)
     add_member(
         fridge, make_user("petro"), status=MembershipStatus.PENDING, invite=invite
     )
