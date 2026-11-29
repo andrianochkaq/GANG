@@ -19,8 +19,8 @@ type NewShoppingListSheetProps = {
   onClose: () => void;
 };
 
-// «Новий список» (boards NewList, DNewList): a bottom sheet on phones, a
-// centred dialog from 1024 px. The name, then «Швидкий старт»: an empty
+// The new list sheet (boards NewList, DNewList): a bottom sheet on phones, a
+// centred dialog from 1024 px. The name, then the quick start: an empty
 // list, the items that run out first, or a copy of a previous list.
 export default function NewShoppingListSheet({
   lists,

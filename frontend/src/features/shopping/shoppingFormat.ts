@@ -7,7 +7,7 @@ import type { ShoppingItem, ShoppingList } from '../../api/shoppingListsTypes';
 import { activeLists } from '../home/homeFormat';
 
 // Items still to buy keep the order of the list; bought ones go below it,
-// crossed out (board Shopping3: «Треба купити · N», «Куплено · N»).
+// crossed out (board Shopping3: the «to buy» and «bought» groups).
 export function splitItems(items: readonly ShoppingItem[]): {
   toBuy: ShoppingItem[];
   bought: ShoppingItem[];

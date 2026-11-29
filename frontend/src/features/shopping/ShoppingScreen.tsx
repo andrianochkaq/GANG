@@ -24,7 +24,7 @@ type ShoppingScreenProps = {
 
 type OpenDialog = 'new' | 'menu' | 'rename' | 'delete' | null;
 
-// The lists of one fridge: tabs with «+ Новий», the open list, and the
+// The lists of one fridge: tabs with the «new» tab, the open list, and the
 // short tasks (new list, rename, delete) as sheets over it.
 export default function ShoppingScreen({ fridgeId, fridgeName }: ShoppingScreenProps) {
   const { t } = useTranslation();

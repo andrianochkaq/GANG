@@ -10,9 +10,9 @@ type ShoppingListTabsProps = {
   onNew: () => void;
 };
 
-// The lists as pill tabs with how many items are left: «На тиждень · 3»,
-// and «+ Новий» after them (Chip.md, board Shopping3). The row scrolls
-// sideways when there are many.
+// The lists as pill tabs with how many items are left (name · count),
+// and a dashed «new» tab after them (Chip.md, board Shopping3). The row
+// scrolls sideways when there are many.
 export default function ShoppingListTabs({
   lists,
   currentId,

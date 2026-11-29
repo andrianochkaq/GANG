@@ -168,7 +168,7 @@ export function useUpdateShoppingList(fridgeId: string) {
   });
 }
 
-// «Перенести куплене в холодильник»: the bought lines leave the list and
+// Move bought to the fridge: the bought lines leave the list and
 // become products of the fridge.
 export function useMoveBoughtItems(fridgeId: string, listId: string) {
   const refresh = useRefresh(fridgeId);
