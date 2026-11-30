@@ -1,8 +1,11 @@
 """Production settings. Every secret must come from the environment."""
 
+import os
 from urllib.parse import urlsplit
 
 from django.core.exceptions import ImproperlyConfigured
+
+from core.monitoring import init_sentry
 
 from .base import *  # noqa: F403
 from .base import MIDDLEWARE, SIMPLE_JWT, SMS_BACKEND, read_env_list, require_env
@@ -70,3 +73,9 @@ LOGGING = {
     },
     "root": {"handlers": ["console"], "level": "INFO"},
 }
+
+# Errors of the API, Celery and the admin go to Sentry. Without a DSN nothing
+# is sent. The release is the git tag the images were built from.
+SENTRY_DSN_BACKEND = os.environ.get("SENTRY_DSN_BACKEND", "")
+SENTRY_RELEASE = os.environ.get("SENTRY_RELEASE", "")
+init_sentry(SENTRY_DSN_BACKEND, SENTRY_RELEASE)
