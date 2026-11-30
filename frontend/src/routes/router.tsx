@@ -74,6 +74,10 @@ export const routes: RouteObject[] = [
                 element: <PlaceholderPage titleKey="profile.password.title" />,
               },
               {
+                path: APP_PATHS.profileTelegramLink,
+                element: <PlaceholderPage titleKey="profile.notifications.telegramLinkTitle" />,
+              },
+              {
                 path: APP_PATHS.shopping,
                 element: <ShoppingPage />,
               },
