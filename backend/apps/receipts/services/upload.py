@@ -13,9 +13,9 @@ from core.uploads import (
     UnsupportedUploadTypeError,
     UploadTooLargeError,
     check_image_upload,
-    detect_image_type as detect_content_type,
     strip_image_metadata,
 )
+from core.uploads import detect_image_type as detect_content_type
 
 MAX_RECEIPT_BYTES = 10 * 1024 * 1024
 
