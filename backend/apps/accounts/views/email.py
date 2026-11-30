@@ -44,7 +44,12 @@ from apps.accounts.services.email_accounts import (
     register_email_user,
 )
 from apps.accounts.tasks import send_email_code
-from apps.accounts.throttles import CodeIpThrottle, CodeTargetThrottle
+from apps.accounts.throttles import (
+    CodeIpThrottle,
+    CodeTargetThrottle,
+    LoginIpThrottle,
+    LoginTargetThrottle,
+)
 from apps.accounts.views.responses import (
     build_error_response,
     build_token_response,
@@ -172,6 +177,7 @@ class EmailVerifyView(APIView):
 class EmailLoginView(APIView):
     authentication_classes = []
     permission_classes = [AllowAny]
+    throttle_classes = [LoginIpThrottle, LoginTargetThrottle]
 
     @extend_schema(
         request=EmailLoginSerializer,
@@ -180,6 +186,7 @@ class EmailLoginView(APIView):
             400: ApiErrorSerializer,
             401: ApiErrorSerializer,
             403: ApiErrorSerializer,
+            429: ApiErrorSerializer,
         },
         summary="Log in with an email and a password",
     )

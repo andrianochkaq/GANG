@@ -29,6 +29,7 @@ from .services.upload import (
     create_receipt,
 )
 from .tasks import RECEIPT_QUEUE, parse_receipt
+from .throttles import ReceiptUploadThrottle
 
 
 class ReceiptViewSet(
@@ -45,6 +46,12 @@ class ReceiptViewSet(
     def get_queryset(self):
         return Receipt.objects.filter(fridge_id=self.kwargs["fridge_id"])
 
+    def get_throttles(self):
+        # Only an upload costs money; polling a status is free.
+        if self.action == "create":
+            return [ReceiptUploadThrottle()]
+        return super().get_throttles()
+
     @extend_schema(
         request={"multipart/form-data": ReceiptUploadSerializer},
         responses={
@@ -52,6 +59,7 @@ class ReceiptViewSet(
             400: ApiErrorSerializer,
             413: ApiErrorSerializer,
             415: ApiErrorSerializer,
+            429: ApiErrorSerializer,
         },
         summary="Upload a receipt photo (JPEG, PNG or HEIC, up to 10 MB)",
     )
