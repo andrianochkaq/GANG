@@ -79,6 +79,10 @@ const YOGURT: FridgeItem = {
   expiresAt: addDays(1),
   openedAt: null,
   addedBy: 'me',
+  addedByName: '',
+  lastChangedBy: null,
+  lastChangedByName: '',
+  lastChangedAt: null,
   createdAt: '2026-11-03T10:00:00Z',
 };
 

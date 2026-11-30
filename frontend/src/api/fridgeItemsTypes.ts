@@ -19,6 +19,14 @@ export type FridgeItem = {
   openedAt: string | null;
   // The user id of whoever added it; null when that account is gone.
   addedBy: string | null;
+  // Their name (or nickname); empty when that account is gone (FC-705).
+  addedByName: string;
+  // Who changed the quantity last, from the stock history; null without
+  // history or when that account is gone.
+  lastChangedBy: string | null;
+  lastChangedByName: string;
+  // ISO date-time of that change; null without history.
+  lastChangedAt: string | null;
   createdAt: string;
 };
 
@@ -38,7 +46,8 @@ export type FridgeItemPatch = Partial<
 >;
 
 // Why stock changed (StockReason on the backend); the history keeps it.
-export type StockReason = 'manual' | 'calories' | 'recipe' | 'receipt' | 'shopping';
+export const STOCK_REASONS = ['manual', 'calories', 'recipe', 'receipt', 'shopping'] as const;
+export type StockReason = (typeof STOCK_REASONS)[number];
 
 export type ConsumeResult = { removed: boolean; item: FridgeItem | null };
 
@@ -62,6 +71,32 @@ export type WriteOff = {
   }[];
 };
 
+// What one change did (FridgeActivitySerializer.kind): a new item, more,
+// less, or nothing left.
+export const ACTIVITY_KINDS = ['added', 'increased', 'decreased', 'removed'] as const;
+export type ActivityKind = (typeof ACTIVITY_KINDS)[number];
+
+// One change of a quantity in the fridge (GET activity/, FC-705). `itemId`
+// is null once the item is removed; `itemName` and `unit` still tell what it was.
+export type FridgeActivity = {
+  id: string;
+  itemId: string | null;
+  itemName: string;
+  unit: ProductUnit;
+  // Signed: what came in (+) or went out (−), in `unit`.
+  delta: number;
+  quantityAfter: number;
+  reason: StockReason;
+  kind: ActivityKind;
+  // null when that account is gone; then `userName` is empty.
+  userId: string | null;
+  userName: string;
+  at: string;
+};
+
+// ACTIVITY_LIMIT on the backend.
+export const ACTIVITY_LIMIT = 50;
+
 export interface FridgeItemsApi {
   listItems(fridgeId: string): Promise<FridgeItem[]>;
   addItem(fridgeId: string, item: NewFridgeItem): Promise<FridgeItem>;
@@ -76,6 +111,8 @@ export interface FridgeItemsApi {
   writeOff(fridgeId: string, lines: WriteOffLineInput[], reason: WriteOffReason): Promise<WriteOff>;
   // Puts everything back; gives the items as they are after it.
   undoWriteOff(fridgeId: string, writeOffId: string): Promise<FridgeItem[]>;
+  // The last ACTIVITY_LIMIT changes of quantities, the newest first (FC-705).
+  listActivity(fridgeId: string): Promise<FridgeActivity[]>;
 }
 
 // NAME_MAX_LENGTH and the quantity field of the products serializers.

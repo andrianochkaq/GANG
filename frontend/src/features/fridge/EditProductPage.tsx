@@ -9,6 +9,7 @@ import NavIcon from '../../components/layout/NavIcon';
 import { APP_PATHS } from '../../routes/paths';
 import { useCurrentFridge } from '../fridges/useFridges';
 import { useProfile } from '../onboarding/useProfile';
+import { isChangedAfterAdding, whenText, whoText } from './activityFormat';
 import ConfirmDialog from './ConfirmDialog';
 import type { FridgeLocationState } from './FridgePage';
 import { CATEGORIES, categoryName, categoryPalette, expiryOf, stepFor } from './productFormat';
@@ -20,7 +21,8 @@ export default function EditProductPage() {
   const { t } = useTranslation();
   const { itemId } = useParams();
   const fridge = useCurrentFridge();
-  const itemsQuery = useFridgeItems(fridge?.id);
+  // Shared: polls, so an item another member removed shows as gone here.
+  const itemsQuery = useFridgeItems(fridge?.id, { isShared: (fridge?.memberCount ?? 1) > 1 });
   const item = itemsQuery.data?.find((row) => row.id === itemId);
 
   return (
@@ -80,12 +82,24 @@ function EditForm({ fridgeId, item }: { fridgeId: string; item: FridgeItem }) {
   const addedOn = new Intl.DateTimeFormat(i18n.language, { day: 'numeric', month: 'long' }).format(
     new Date(item.createdAt),
   );
+  // Who added it and when (boards Edit, DEdit: the name and the day).
   const addedBy =
     profile?.id && item.addedBy === profile.id
       ? t('fridge.edit.addedByYou', { date: addedOn })
-      : item.addedBy
-        ? t('fridge.edit.addedByMember', { date: addedOn })
+      : item.addedBy || item.addedByName
+        ? t('fridge.edit.addedByMember', {
+            name: whoText(t, item.addedBy, item.addedByName, profile?.id),
+            date: addedOn,
+          })
         : t('fridge.edit.added', { date: addedOn });
+  // And who changed the quantity last, when that came later (FC-707).
+  const changedBy =
+    isChangedAfterAdding(item) && item.lastChangedAt
+      ? t('fridge.edit.changedBy', {
+          name: whoText(t, item.lastChangedBy, item.lastChangedByName, profile?.id),
+          when: whenText(t, item.lastChangedAt, i18n.language),
+        })
+      : null;
 
   function stepQuantity(delta: number) {
     const current = parseQuantity(quantity) ?? 0;
@@ -149,6 +163,7 @@ function EditForm({ fridgeId, item }: { fridgeId: string; item: FridgeItem }) {
           )}
         </div>
         <p className="fc-edit__meta">{addedBy}</p>
+        {changedBy && <p className="fc-edit__meta">{changedBy}</p>}
         <Link
           to={APP_PATHS.chef}
           state={{ prompt: t('fridge.edit.cookPrompt', { name: item.name }) }}
