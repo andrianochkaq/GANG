@@ -1,0 +1,182 @@
+# Production stack: `docker compose -f docker-compose.prod.yml up -d`.
+#
+# Everything comes from the server .env (see .env.example, "Production").
+# TAG is the release image tag (for example v1.0.0). The deploy workflow
+# builds and pushes the images; a private GHCR package needs `docker login
+# ghcr.io` on the server once.
+#
+# Only ports 80 and 443 are published. PostgreSQL and Redis stay on the
+# private Docker network. Backups: scripts/backup.sh (host cron).
+name: freecook
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-backend-image: &backend-image
+  image: ghcr.io/${IMAGE_OWNER:-andrianochkaq}/freecook-backend:${TAG:?Set TAG in .env, for example v1.0.0}
+
+x-backend-environment: &backend-environment
+  DJANGO_SETTINGS_MODULE: config.settings.prod
+  POSTGRES_HOST: db
+  POSTGRES_PORT: "5432"
+  REDIS_URL: redis://redis:6379/0
+  MEDIA_ROOT: /media
+
+x-backend-depends-on: &backend-depends-on
+  db:
+    condition: service_healthy
+  redis:
+    condition: service_healthy
+  media-init:
+    condition: service_completed_successfully
+
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-freecook}
+      POSTGRES_USER: ${POSTGRES_USER:-freecook}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    logging: *logging
+
+  redis:
+    image: redis:7
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    logging: *logging
+
+  # Gives the unprivileged backend user (uid 1000) the media volume.
+  media-init:
+    <<: *backend-image
+    user: "0:0"
+    entrypoint: []
+    command: ["chown", "-R", "1000:1000", "/media"]
+    volumes:
+      - media_data:/media
+    restart: "no"
+
+  backend:
+    <<: *backend-image
+    restart: unless-stopped
+    command: >
+      gunicorn config.wsgi:application --bind 0.0.0.0:8000
+      --workers ${GUNICORN_WORKERS:-3} --access-logfile -
+    env_file: .env
+    environment:
+      <<: *backend-environment
+      RUN_MIGRATIONS: "true"
+    volumes:
+      - media_data:/media
+    depends_on: *backend-depends-on
+    healthcheck:
+      # The Host header must be an allowed host, so the check sends DOMAIN.
+      test:
+        - CMD
+        - python
+        - -c
+        - "import os, urllib.request; urllib.request.urlopen(urllib.request.Request('http://localhost:8000/api/health/', headers={'Host': os.environ['DOMAIN']}))"
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    logging: *logging
+
+  celery:
+    <<: *backend-image
+    restart: unless-stopped
+    command: celery -A config.celery:celery_app worker --loglevel=info -Q celery,ai
+    env_file: .env
+    environment: *backend-environment
+    volumes:
+      - media_data:/media
+    depends_on:
+      <<: *backend-depends-on
+      backend:
+        condition: service_healthy
+    logging: *logging
+
+  celery-beat:
+    <<: *backend-image
+    restart: unless-stopped
+    command: >
+      celery -A config.celery:celery_app beat --loglevel=info
+      --schedule=/tmp/celerybeat-schedule --pidfile=
+    env_file: .env
+    environment: *backend-environment
+    depends_on:
+      <<: *backend-depends-on
+      backend:
+        condition: service_healthy
+    logging: *logging
+
+  # Nginx with the built React app (image from nginx/Dockerfile).
+  web:
+    image: ghcr.io/${IMAGE_OWNER:-andrianochkaq}/freecook-web:${TAG:?Set TAG in .env, for example v1.0.0}
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - letsencrypt:/etc/letsencrypt
+      - certbot_webroot:/var/www/certbot
+      - media_data:/srv/media:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+    logging: *logging
+
+  # Gets the first Let's Encrypt certificate, then renews it twice a day.
+  certbot:
+    image: certbot/certbot:v2.11.0
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "-c"]
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env}
+      LETSENCRYPT_EMAIL: ${LETSENCRYPT_EMAIL:?Set LETSENCRYPT_EMAIL in .env}
+    command:
+      - |
+        set -u
+        while :; do
+          if [ ! -f "/etc/letsencrypt/renewal/$${DOMAIN}.conf" ]; then
+            rm -rf "/etc/letsencrypt/live/$${DOMAIN}"
+            certbot certonly --webroot -w /var/www/certbot -d "$${DOMAIN}" \
+              --email "$${LETSENCRYPT_EMAIL}" --agree-tos --no-eff-email \
+              --non-interactive || sleep 3600
+          else
+            certbot renew --webroot -w /var/www/certbot --quiet
+            sleep 43200
+          fi
+        done
+    volumes:
+      - letsencrypt:/etc/letsencrypt
+      - certbot_webroot:/var/www/certbot
+    depends_on:
+      - web
+    logging: *logging
+
+volumes:
+  postgres_data:
+  redis_data:
+  media_data:
+  letsencrypt:
+  certbot_webroot:

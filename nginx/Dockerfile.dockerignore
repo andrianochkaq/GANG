@@ -1,0 +1,6 @@
+# Context is the repository root; only the frontend and nginx folders are used.
+*
+!frontend
+!nginx
+**/node_modules
+frontend/dist

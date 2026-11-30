@@ -30,13 +30,14 @@ jobs:
           context: backend
           push: true
           tags: ghcr.io/${{ github.repository_owner }}/freecook-backend:${{ github.ref_name }}
-      - name: Build and push frontend
-        if: hashFiles('frontend/Dockerfile') != ''
+      - name: Build and push web (Nginx with the built frontend)
+        if: hashFiles('nginx/Dockerfile') != ''
         uses: docker/build-push-action@v6
         with:
-          context: frontend
+          context: .
+          file: nginx/Dockerfile
           push: true
-          tags: ghcr.io/${{ github.repository_owner }}/freecook-frontend:${{ github.ref_name }}
+          tags: ghcr.io/${{ github.repository_owner }}/freecook-web:${{ github.ref_name }}
 
   server:
     needs: images
