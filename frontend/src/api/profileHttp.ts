@@ -13,6 +13,7 @@ const profileSchema = z.object({
   id: z.string().optional(),
   name: z.string().nullable().optional(),
   nickname: z.string().nullable().optional(),
+  email: z.string().nullable().optional(),
   theme_color: z
     .string()
     .transform((value): ThemeId => (isThemeId(value) ? value : DEFAULT_THEME_ID)),
@@ -36,6 +37,9 @@ export function toProfile(data: unknown): Profile {
   }
   if (parsed.nickname) {
     profile.nickname = parsed.nickname;
+  }
+  if (parsed.email) {
+    profile.email = parsed.email;
   }
   if (parsed.gender === 'female' || parsed.gender === 'male') {
     profile.gender = parsed.gender;

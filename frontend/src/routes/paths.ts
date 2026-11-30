@@ -6,6 +6,8 @@ export const APP_PATHS = {
   chef: '/chef',
   calories: '/calories',
   profile: '/profile',
+  // Change the password, for email accounts (FC-607 links to it).
+  profilePassword: '/profile/password',
   shopping: '/shopping',
   fridges: '/fridges',
   fridge: '/fridge',

@@ -908,5 +908,50 @@
     "written": "Списано з холодильника: {{name}}.",
     "undoError": "Не вдалося повернути продукт: минуло 10 секунд.",
     "ok": "Зрозуміло"
+  },
+  "profile": {
+    "title": "Профіль",
+    "loading": "Завантажуємо налаштування…",
+    "loadError": "Не вдалося завантажити налаштування. Спробуйте ще раз.",
+    "saveError": "Не вдалося зберегти зміну. Спробуйте ще раз.",
+    "accountFallback": "Ваш акаунт",
+    "account": {
+      "title": "Акаунт",
+      "changePassword": "Змінити пароль",
+      "changePasswordMeta": "для входу з електронною поштою"
+    },
+    "features": {
+      "title": "Функції",
+      "subtitle": "Вмикайте, що потрібно",
+      "water": "Водний баланс",
+      "waterOn": "Увімкнено · відкрити",
+      "waterOff": "Вимкнено",
+      "calories": "Лічильник калорій",
+      "caloriesOn": "Увімкнено",
+      "caloriesOff": "Вимкнено",
+      "goalMode": "Як рахувати ціль",
+      "goalManual": "Вручну",
+      "goalAutomatic": "За вагою",
+      "color": "Колір застосунку",
+      "colorHide": "Сховати кольори"
+    },
+    "fridges": {
+      "title": "Холодильники",
+      "current": "Поточний холодильник",
+      "members": "Учасники і запрошення",
+      "journal": "Щоденник рецептів",
+      "journalCount_one": "{{count}} рецепт",
+      "journalCount_few": "{{count}} рецепти",
+      "journalCount_many": "{{count}} рецептів",
+      "journalCount_other": "{{count}} рецепта",
+      "journalEmpty": "Поки порожньо"
+    },
+    "actions": {
+      "switchAccount": "Змінити акаунт",
+      "logout": "Вийти"
+    },
+    "password": {
+      "title": "Зміна пароля"
+    }
   }
 }
