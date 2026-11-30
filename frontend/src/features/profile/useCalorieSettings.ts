@@ -19,10 +19,7 @@ export function useCalorieSettings() {
 
 type SettingsSnapshot = { previous?: CalorieSettings };
 
-function setProfileCalories(
-  profile: Profile | undefined,
-  isEnabled: boolean,
-): Profile | undefined {
+function setProfileCalories(profile: Profile | undefined, isEnabled: boolean): Profile | undefined {
   return profile ? { ...profile, caloriesEnabled: isEnabled } : profile;
 }
 

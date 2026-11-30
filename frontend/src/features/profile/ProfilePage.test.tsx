@@ -5,52 +5,64 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createMockCalorieSettingsApi } from '../../api/calorieSettingsMock';
+import type { CalorieSettingsApi } from '../../api/calorieSettingsTypes';
 import { createMockProfileApi, resetProfileMock } from '../../api/profileMock';
+import type { ProfileApi, ProfilePatch } from '../../api/profileTypes';
 import { useAuthStore } from '../../store/authStore';
 import { useThemeStore } from '../../store/themeStore';
 import { DEFAULT_THEME_ID } from '../../theme/themes';
-import { delegatingWaterApi, resetWaterApi, waterTestState } from '../water/waterTestUtils';
+import { resetWaterApi, waterTestState } from '../water/waterTestUtils';
 import ProfilePage from './ProfilePage';
 
 const apis = vi.hoisted(() => ({
-  profile: undefined as unknown,
-  calories: undefined as unknown,
+  profile: null as unknown as ProfileApi,
+  calories: null as unknown as CalorieSettingsApi,
   logout: vi.fn(),
 }));
 
 vi.mock('../../api/profile', () => ({
   profileApi: {
-    getProfile: () => (apis.profile as { getProfile: () => unknown }).getProfile(),
-    updateProfile: (patch: unknown) =>
-      (apis.profile as { updateProfile: (p: unknown) => unknown }).updateProfile(patch),
+    getProfile: () => apis.profile.getProfile(),
+    updateProfile: (patch: ProfilePatch) => apis.profile.updateProfile(patch),
   },
 }));
 vi.mock('../../api/calorieSettings', () => ({
   calorieSettingsApi: {
-    getSettings: () => (apis.calories as { getSettings: () => unknown }).getSettings(),
-    updateSettings: (patch: unknown) =>
-      (apis.calories as { updateSettings: (p: unknown) => unknown }).updateSettings(patch),
+    getSettings: () => apis.calories.getSettings(),
+    updateSettings: (patch: Parameters<CalorieSettingsApi['updateSettings']>[0]) =>
+      apis.calories.updateSettings(patch),
   },
 }));
-vi.mock('../../api/water', () => ({
-  waterApi: {
-    getSettings: () => waterTestState.api.getSettings(),
-    updateSettings: (patch: unknown) =>
-      delegatingWaterApi.updateSettings(patch as Parameters<typeof delegatingWaterApi.updateSettings>[0]),
-    getStatus: () => waterTestState.api.getStatus(),
-  },
-}));
+vi.mock('../../api/water', async () => {
+  const utils = await import('../water/waterTestUtils');
+  return { waterApi: utils.delegatingWaterApi };
+});
 vi.mock('../../api/fridges', () => ({
   fridgesApi: {
     listFridges: async () => [
-      { id: 'f1', name: 'Домашній', role: 'owner', memberCount: 2, productCount: 5, isCurrent: true },
+      {
+        id: 'f1',
+        name: 'Домашній',
+        role: 'owner',
+        memberCount: 2,
+        productCount: 5,
+        isCurrent: true,
+      },
     ],
   },
 }));
 vi.mock('../../api/recipes', () => ({
   recipesApi: {
     listRecipes: async () => [
-      { id: 'r1', title: 'Борщ', servings: 4, minutes: 60, photoUrl: '', source: 'own', createdAt: '' },
+      {
+        id: 'r1',
+        title: 'Борщ',
+        servings: 4,
+        minutes: 60,
+        photoUrl: '',
+        source: 'own',
+        createdAt: '',
+      },
     ],
   },
 }));
@@ -96,9 +108,7 @@ describe('ProfilePage', () => {
   });
 
   it('shows change password when the profile has an email', async () => {
-    await (apis.profile as ReturnType<typeof createMockProfileApi>).updateProfile({
-      email: 'marta@example.com',
-    });
+    await apis.profile.updateProfile({ email: 'marta@example.com' });
     renderProfile();
     expect(await screen.findByText('Змінити пароль')).toBeInTheDocument();
     expect(screen.getByText('marta@example.com')).toBeInTheDocument();
@@ -113,8 +123,7 @@ describe('ProfilePage', () => {
     await user.click(calorieSwitch);
     await waitFor(() => expect(calorieSwitch).not.toBeChecked());
     expect(screen.queryByRole('radiogroup', { name: 'Як рахувати ціль' })).not.toBeInTheDocument();
-    const saved = await (apis.calories as ReturnType<typeof createMockCalorieSettingsApi>).getSettings();
-    expect(saved.isEnabled).toBe(false);
+    expect((await apis.calories.getSettings()).isEnabled).toBe(false);
   });
 
   it('saves the goal mode at once', async () => {
@@ -122,8 +131,7 @@ describe('ProfilePage', () => {
     renderProfile();
     await user.click(await screen.findByRole('radio', { name: 'За вагою' }));
     await waitFor(async () => {
-      const saved = await (apis.calories as ReturnType<typeof createMockCalorieSettingsApi>).getSettings();
-      expect(saved.mode).toBe('automatic');
+      expect((await apis.calories.getSettings()).mode).toBe('automatic');
     });
   });
 
@@ -145,8 +153,7 @@ describe('ProfilePage', () => {
     expect(other).toBeDefined();
     await user.click(other as HTMLElement);
     await waitFor(async () => {
-      const saved = await (apis.profile as ReturnType<typeof createMockProfileApi>).getProfile();
-      expect(saved.themeColor).not.toBe(DEFAULT_THEME_ID);
+      expect((await apis.profile.getProfile()).themeColor).not.toBe(DEFAULT_THEME_ID);
     });
   });
 
