@@ -2,6 +2,11 @@ from django.contrib import admin
 from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
+from apps.accounts.views.deletion import (
+    AccountDeletionCodeView,
+    AccountDeletionView,
+    AccountExportView,
+)
 from apps.accounts.views.linking import (
     EmailLinkCodeView,
     EmailLinkView,
@@ -65,6 +70,13 @@ urlpatterns = [
         name="me-telegram",
     ),
     path("api/me/merge/", MergeView.as_view(), name="me-merge"),
+    path("api/me/export/", AccountExportView.as_view(), name="me-export"),
+    path(
+        "api/me/deletion/code/",
+        AccountDeletionCodeView.as_view(),
+        name="me-deletion-code",
+    ),
+    path("api/me/deletion/", AccountDeletionView.as_view(), name="me-deletion"),
     path("api/health/", HealthCheckView.as_view(), name="health"),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path(

@@ -89,6 +89,7 @@ class CodePurpose(models.TextChoices):
     TELEGRAM_LOGIN = "telegram_login", "Вхід через Telegram"
     EMAIL_LINK = "email_link", "Додавання email"
     PHONE_LINK = "phone_link", "Додавання телефону"
+    ACCOUNT_DELETION = "account_deletion", "Видалення облікового запису"
 
 
 class UserManager(BaseUserManager):

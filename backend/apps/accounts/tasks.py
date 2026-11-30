@@ -64,3 +64,30 @@ def _build_reset_text(reset_url):
         "Посилання діє одну годину і спрацьовує лише один раз.\n"
         "Якщо це були не ви, просто проігноруйте цей лист: пароль не зміниться."
     )
+
+
+ACCOUNT_DELETION_SUBJECT = "Видалення облікового запису FreeCook"
+
+
+@shared_task(
+    autoretry_for=(OSError,),
+    retry_backoff=True,
+    max_retries=EMAIL_CODE_MAX_RETRIES,
+)
+def send_account_deletion_code(email, code):
+    """Email the code that confirms deleting an account. A down server is retried."""
+    send_mail(
+        ACCOUNT_DELETION_SUBJECT,
+        _build_account_deletion_text(code),
+        settings.DEFAULT_FROM_EMAIL,
+        [email],
+    )
+
+
+def _build_account_deletion_text(code):
+    return (
+        f"Код для видалення облікового запису: {code}\n\n"
+        f"Код діє {CODE_TTL_MINUTES} хв. Нікому його не показуйте.\n"
+        "Після видалення дані не відновити. "
+        "Якщо це були не ви, ігноруйте лист і змініть пароль."
+    )
