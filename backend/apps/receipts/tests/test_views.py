@@ -10,10 +10,11 @@ from apps.products.tests.factories import add_member, make_user
 from apps.receipts import views
 from apps.receipts.models import Receipt, ReceiptImageType, ReceiptStatus
 from apps.receipts.services.upload import MAX_RECEIPT_BYTES
+from core.tests.images import build_jpeg
 
 pytestmark = pytest.mark.django_db
 
-JPEG_BYTES = b"\xff\xd8\xff\xe0" + b"0" * 20
+JPEG_BYTES = build_jpeg()
 
 
 def list_url(fridge_id):

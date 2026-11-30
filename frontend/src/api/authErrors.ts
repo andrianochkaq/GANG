@@ -28,7 +28,7 @@ const HTTP_UNAUTHORIZED = 401;
 const errorBodySchema = z.object({
   code: z.string().optional(),
   detail: z.string().optional(),
-  fields: z.record(z.unknown()).optional(),
+  fields: z.record(z.string(), z.unknown()).optional(),
 });
 
 // validation_error carries the reason per field, e.g. a password Django

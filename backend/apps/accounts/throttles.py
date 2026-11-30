@@ -42,6 +42,35 @@ class CodeTargetThrottle(SimpleRateThrottle):
         return self.cache_format % {"scope": self.scope, "ident": target_hash}
 
 
+class LoginIpThrottle(SimpleRateThrottle):
+    """At most 30 password logins per hour from one IP address."""
+
+    scope = "login_ip"
+
+    def get_cache_key(self, request, view):
+        return self.cache_format % {
+            "scope": self.scope,
+            "ident": self.get_ident(request),
+        }
+
+
+class LoginTargetThrottle(SimpleRateThrottle):
+    """At most 10 password logins per hour for one email.
+
+    It stops one account from being guessed at from many addresses.
+    """
+
+    scope = "login_target"
+
+    def get_cache_key(self, request, view):
+        target = _read_target(request)
+        if target is None:
+            return None
+        # The target is personal data, so Redis only sees its hash.
+        target_hash = hashlib.sha256(normalize_target(target).encode()).hexdigest()
+        return self.cache_format % {"scope": self.scope, "ident": target_hash}
+
+
 class TelegramStartThrottle(SimpleRateThrottle):
     """At most 20 Telegram login requests per hour from one IP address."""
 

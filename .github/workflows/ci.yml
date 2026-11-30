@@ -112,6 +112,9 @@ jobs:
         run: |
           ruff check .
           black --check .
+      - name: Known vulnerabilities in dependencies (pip-audit)
+        if: steps.detect.outputs.present == 'true'
+        run: pip-audit -r requirements.txt
       - name: Migrations are up to date
         if: steps.detect.outputs.present == 'true' && hashFiles('backend/manage.py') != ''
         run: python manage.py makemigrations --check --dry-run
@@ -143,6 +146,9 @@ jobs:
         # FC-005; npm install then fills the gap. Use plain npm ci once the
         # lock file is regenerated.
         run: npm ci || npm install
+      - name: High-severity vulnerabilities in dependencies (npm audit)
+        if: steps.detect.outputs.present == 'true'
+        run: npm audit --omit=dev --audit-level=high
       - name: Lint (ESLint) and format check (Prettier)
         if: steps.detect.outputs.present == 'true'
         run: |
