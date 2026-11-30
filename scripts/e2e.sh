@@ -19,8 +19,14 @@ chmod 777 e2e/media
 stop_stack() { "${compose[@]}" down -v --remove-orphans; }
 trap stop_stack EXIT
 
+show_logs() { "${compose[@]}" logs --tail=80 backend celery mock-ai frontend || true; }
+
 echo "== e2e: starting the stack"
-"${compose[@]}" up -d --build --wait db redis mailpit mock-ai backend celery frontend
+if ! "${compose[@]}" up -d --build --wait db redis mailpit mock-ai backend celery frontend; then
+  echo "== e2e: the stack did not start, last lines of the services"
+  show_logs
+  exit 1
+fi
 
 echo "== e2e: running the journeys"
 status=0
@@ -34,6 +40,6 @@ status=0
 
 if [ "$status" != 0 ]; then
   echo "== e2e: failed, last lines of the services"
-  "${compose[@]}" logs --tail=80 backend celery mock-ai frontend || true
+  show_logs
 fi
 exit "$status"

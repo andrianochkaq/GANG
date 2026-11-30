@@ -53,6 +53,9 @@ services:
         condition: service_healthy
 
   frontend:
+    # The source is a bind mount owned by the CI user; Vite writes a
+    # temporary file next to vite.config.ts and fails without access.
+    user: "0:0"
     environment:
       VITE_AUTH_MOCK: "false"
     healthcheck:
