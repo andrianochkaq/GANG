@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import { chefApi } from '../../api/chef';
 import type { ChefConversation, ChefMessage } from '../../api/chefTypes';
+import { recipesApi } from '../../api/recipes';
 import { fridgeQueryKey } from '../fridges/useFridges';
 import { useCookedPromptStore } from './cookedPromptStore';
 
@@ -108,6 +109,46 @@ export function useSendChefMessage(fridgeId: string) {
     },
     onError: (_error, { conversationId }, context) => {
       update(conversationId, (messages) => messages.filter((row) => row.id !== context?.pendingId));
+    },
+  });
+}
+
+// The Recipe Journal list (FC-803 reads it); a save makes it stale.
+export const RECIPES_KEY = ['recipes'] as const;
+// Which Chef cards were saved, card key → journal recipe id. The chat does
+// not say it, so it lives here for the session; saving the same card again
+// is safe anyway, the backend gives the first copy back.
+const SAVED_CHEF_RECIPES_KEY = ['chef-saved-recipes'] as const;
+type SavedChefRecipes = Record<string, string>;
+
+export function chefCardKey(messageId: string, recipeIndex: number): string {
+  return `${messageId}:${recipeIndex}`;
+}
+
+export function useSavedChefRecipes(): SavedChefRecipes {
+  const saved = useQuery({
+    queryKey: SAVED_CHEF_RECIPES_KEY,
+    queryFn: (): SavedChefRecipes => ({}),
+    staleTime: Infinity,
+    gcTime: Infinity,
+  });
+  return saved.data ?? {};
+}
+
+type SaveVariables = { messageId: string; recipeIndex: number };
+
+// Save to Recipe Journal on a Chef card (FC-805).
+export function useSaveChefRecipe() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ messageId, recipeIndex }: SaveVariables) =>
+      recipesApi.saveChefRecipe(messageId, recipeIndex),
+    onSuccess: ({ recipe }, { messageId, recipeIndex }) => {
+      queryClient.setQueryData<SavedChefRecipes>(SAVED_CHEF_RECIPES_KEY, (saved) => ({
+        ...saved,
+        [chefCardKey(messageId, recipeIndex)]: recipe.id,
+      }));
+      void queryClient.invalidateQueries({ queryKey: RECIPES_KEY });
     },
   });
 }

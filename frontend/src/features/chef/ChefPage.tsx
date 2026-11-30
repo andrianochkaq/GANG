@@ -12,9 +12,12 @@ import { toShoppingItems } from './chefFormat';
 import OnHandPanel from './OnHandPanel';
 import RecipeCard from './RecipeCard';
 import {
+  chefCardKey,
   isPendingMessage,
   useChefConversation,
   useCookedButton,
+  useSavedChefRecipes,
+  useSaveChefRecipe,
   useSendChefMessage,
 } from './useChef';
 
@@ -24,10 +27,6 @@ export type ChefLocationState = { prompt?: string } | null;
 const QUICK_REPLIES = ['breakfast', 'expiring', 'sweet'] as const;
 
 type RecipeRef = { messageId: string; index: number; recipe: ChefRecipe };
-
-function recipeKey(messageId: string, index: number): string {
-  return `${messageId}:${index}`;
-}
 
 // The AI Chef chat (boards AI3, DAI). It opens the fridge's newest
 // conversation, or a fresh one with the product in the first message when
@@ -46,6 +45,16 @@ export default function ChefPage() {
   );
   const send = useSendChefMessage(fridgeId ?? '');
   const cookedButton = useCookedButton();
+  const saveRecipe = useSaveChefRecipe();
+  const savedRecipes = useSavedChefRecipes();
+  const savingKey =
+    saveRecipe.isPending && saveRecipe.variables
+      ? chefCardKey(saveRecipe.variables.messageId, saveRecipe.variables.recipeIndex)
+      : null;
+  const saveFailedKey =
+    saveRecipe.isError && saveRecipe.variables
+      ? chefCardKey(saveRecipe.variables.messageId, saveRecipe.variables.recipeIndex)
+      : null;
   const [draft, setDraft] = useState('');
   const [sendError, setSendError] = useState<string | null>(null);
   const [added, setAdded] = useState<Record<string, string>>({});
@@ -113,13 +122,16 @@ export default function ChefPage() {
         )}
         {message.recipes.map((recipe, index) => {
           const ref = { messageId: message.id, index, recipe };
-          const key = recipeKey(message.id, index);
+          const key = chefCardKey(message.id, index);
           return (
             <RecipeCard
               key={key}
               recipe={recipe}
               isMarkingCooked={cookedButton.isPending}
               addedNote={added[key] ?? null}
+              saveState={savedRecipes[key] ? 'saved' : savingKey === key ? 'saving' : 'idle'}
+              isSaveFailed={saveFailedKey === key}
+              onSave={() => saveRecipe.mutate({ messageId: message.id, recipeIndex: index })}
               onCooked={() => cook(ref)}
               onOtherIdea={() => say(t('chef.otherIdeaPrompt', { title: recipe.title }))}
               onAddMissing={() => setMissingFor(ref)}
@@ -237,7 +249,7 @@ export default function ChefPage() {
           items={toShoppingItems(missingFor.recipe)}
           onClose={() => setMissingFor(null)}
           onDone={(listName) => {
-            const key = recipeKey(missingFor.messageId, missingFor.index);
+            const key = chefCardKey(missingFor.messageId, missingFor.index);
             setAdded((current) => ({
               ...current,
               [key]: t('chef.missing.done', {
