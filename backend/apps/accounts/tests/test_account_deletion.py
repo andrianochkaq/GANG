@@ -38,6 +38,7 @@ from apps.fridges.models import (
 from apps.fridges.services import create_fridge
 from apps.nutrition.models import FoodLog, FoodMeal, WaterLog
 from apps.products.models import FridgeItem
+from apps.products.tests.factories import make_category
 from apps.recipes.models import Recipe
 from core.sms import LocMemSmsBackend
 
@@ -443,6 +444,7 @@ def test_the_products_of_a_shared_fridge_stay_without_the_name(user):
     )
     item = FridgeItem.objects.create(
         fridge=fridge,
+        category=make_category(),
         name="Молоко",
         quantity=Decimal("1"),
         unit="l",

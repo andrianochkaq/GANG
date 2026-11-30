@@ -163,17 +163,21 @@ def test_export_leaves_out_what_belongs_to_other_people(user, other_user):
 
 
 def test_export_lists_the_fridges_of_the_user_without_other_members(user, other_user):
+    # Every new user also gets a default fridge, so there is more than one.
     fridge = create_fridge(user, "Дача")
     FridgeMembership.objects.create(
         fridge=fridge, user=other_user, status=MembershipStatus.ACTIVE
     )
-    create_fridge(other_user, "Чужий")
+    strangers_fridge = create_fridge(other_user, "Чужий")
 
     data = build_client(user).get(EXPORT_URL).json()
 
-    assert len(data["fridges"]) == 1
-    entry = data["fridges"][0]
-    assert entry["id"] == str(fridge.pk)
+    own_ids = {
+        str(pk) for pk in user.fridge_memberships.values_list("fridge_id", flat=True)
+    }
+    assert {entry["id"] for entry in data["fridges"]} == own_ids
+    assert str(strangers_fridge.pk) not in own_ids
+    entry = next(entry for entry in data["fridges"] if entry["id"] == str(fridge.pk))
     assert entry["name"] == "Дача"
     assert entry["role"] == FridgeRole.OWNER
     assert entry["status"] == MembershipStatus.ACTIVE
