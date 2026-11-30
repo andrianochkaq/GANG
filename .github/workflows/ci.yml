@@ -176,3 +176,26 @@ jobs:
           if [ ! -f docker-compose.yml ]; then echo "No docker-compose.yml yet - skipping."; exit 0; fi
           if [ -f .env.example ] && [ ! -f .env ]; then cp .env.example .env; fi
           docker compose -f docker-compose.yml build
+
+  e2e:
+    name: e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: End-to-end journeys (Playwright, docker-compose.e2e.yml)
+        run: bash scripts/e2e.sh
+        env:
+          E2E_INSTALL_ARGS: --with-deps
+      - name: Keep the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          if-no-files-found: ignore

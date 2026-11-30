@@ -1,0 +1,22 @@
+{
+  "text": "Ось що можна приготувати з того, що є вдома:",
+  "recipes": [
+    {
+      "title": "Яєчні млинці",
+      "servings": 2,
+      "minutes": 20,
+      "ingredients": [
+        {"name": "Яйця", "quantity": 2, "unit": "шт", "in_fridge": true},
+        {"name": "Борошно", "quantity": 100, "unit": "г", "in_fridge": true},
+        {"name": "Цукор", "quantity": 20, "unit": "г", "in_fridge": false}
+      ],
+      "steps": ["Змішай яйця й борошно.", "Смаж по 2 хвилини з кожного боку."],
+      "missing_items": ["Цукор"],
+      "taste_warning": "Без цукру млинці вийдуть прісними.",
+      "kcal": 280,
+      "protein_g": 11,
+      "fat_g": 8,
+      "carbs_g": 38
+    }
+  ]
+}

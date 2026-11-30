@@ -1,0 +1,62 @@
+# End-to-end stack: run it on top of the development file, in its own
+# Compose project so it never touches the development database:
+#
+#   docker compose -p freecook-e2e -f docker-compose.yml -f docker-compose.e2e.yml up -d --build --wait \
+#     db redis mailpit mock-ai backend celery frontend
+#
+# `bash scripts/e2e.sh` does this, runs the Playwright tests and stops the
+# stack. It uses the same ports as the development stack (5173, 8000, 8025),
+# so stop that one first.
+#
+# The only changes: Django uses e2e/backend/e2e_settings.py, the LLM provider
+# is the stand-in in e2e/mock-ai, and uploads go to e2e/media.
+services:
+  mock-ai:
+    image: python:3.12-slim
+    command: python /mock/server.py
+    volumes:
+      - ./e2e/mock-ai:/mock:ro
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:8080/health')"
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    environment:
+      DJANGO_SETTINGS_MODULE: e2e_settings
+      PYTHONPATH: /e2e
+      E2E_MOCK_AI_URL: http://mock-ai:8080
+      MEDIA_ROOT: /media
+    volumes:
+      - ./e2e/backend:/e2e:ro
+      - ./e2e/media:/media
+    depends_on:
+      mock-ai:
+        condition: service_healthy
+
+  celery:
+    environment:
+      DJANGO_SETTINGS_MODULE: e2e_settings
+      PYTHONPATH: /e2e
+      E2E_MOCK_AI_URL: http://mock-ai:8080
+      MEDIA_ROOT: /media
+    volumes:
+      - ./e2e/backend:/e2e:ro
+      - ./e2e/media:/media
+    depends_on:
+      mock-ai:
+        condition: service_healthy
+
+  frontend:
+    environment:
+      VITE_AUTH_MOCK: "false"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:5173/"]
+      interval: 3s
+      timeout: 3s
+      retries: 40

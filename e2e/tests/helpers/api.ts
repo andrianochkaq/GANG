@@ -1,0 +1,106 @@
+import { expect } from '@playwright/test';
+import type { APIRequestContext, Page } from '@playwright/test';
+
+import { readEmailCode } from './mailpit';
+import { API_URL, REFRESH_TOKEN_STORAGE_KEY, TEST_PASSWORD } from './stack';
+
+export type TestUser = { email: string; access: string; refresh: string };
+
+export type SeedItem = {
+  name: string;
+  quantity: string;
+  unit: 'g' | 'kg' | 'ml' | 'l' | 'pcs' | 'pack';
+};
+
+export function buildTestEmail(): string {
+  const unique = `${Date.now()}-${Math.floor(Math.random() * 1_000_000)}`;
+  return `e2e-${unique}@example.com`;
+}
+
+function authHeaders(access: string): Record<string, string> {
+  return { Authorization: `Bearer ${access}` };
+}
+
+// Signs a user up through the API: register, read the code from Mailpit, verify.
+export async function createVerifiedUser(request: APIRequestContext): Promise<TestUser> {
+  const email = buildTestEmail();
+  const register = await request.post(`${API_URL}/api/auth/email-register/`, {
+    data: { email, password: TEST_PASSWORD },
+  });
+  expect(register.ok()).toBeTruthy();
+  const code = await readEmailCode(request, email);
+  const verify = await request.post(`${API_URL}/api/auth/email-verify/`, {
+    data: { email, code },
+  });
+  expect(verify.ok()).toBeTruthy();
+  const tokens = (await verify.json()) as { access: string; refresh: string };
+  return { email, access: tokens.access, refresh: tokens.refresh };
+}
+
+// Returns the id of the user's fridge; creates one when the account has none.
+export async function ensureFridge(request: APIRequestContext, user: TestUser): Promise<string> {
+  const list = await request.get(`${API_URL}/api/fridges/`, { headers: authHeaders(user.access) });
+  expect(list.ok()).toBeTruthy();
+  const body = (await list.json()) as { id: string }[] | { results: { id: string }[] };
+  const fridges = Array.isArray(body) ? body : body.results;
+  if (fridges.length > 0) return fridges[0].id;
+  const created = await request.post(`${API_URL}/api/fridges/`, {
+    headers: authHeaders(user.access),
+    data: { name: 'Холодильник e2e' },
+  });
+  expect(created.ok()).toBeTruthy();
+  return ((await created.json()) as { id: string }).id;
+}
+
+export async function addFridgeItems(
+  request: APIRequestContext,
+  user: TestUser,
+  fridgeId: string,
+  items: SeedItem[],
+): Promise<void> {
+  for (const item of items) {
+    const response = await request.post(`${API_URL}/api/fridges/${fridgeId}/items/`, {
+      headers: authHeaders(user.access),
+      data: { ...item, category: 'other' },
+    });
+    expect(response.ok()).toBeTruthy();
+  }
+}
+
+export async function listFridgeItems(
+  request: APIRequestContext,
+  user: TestUser,
+  fridgeId: string,
+): Promise<{ name: string; quantity: string; unit: string }[]> {
+  const response = await request.get(`${API_URL}/api/fridges/${fridgeId}/items/`, {
+    headers: authHeaders(user.access),
+  });
+  expect(response.ok()).toBeTruthy();
+  const page = (await response.json()) as { results: { name: string; quantity: string; unit: string }[] };
+  return page.results;
+}
+
+// Starts the browser already signed in: the SPA refreshes its session from
+// the stored token, like on a page reload. The token is written only when
+// none is stored, so a rotated token is never overwritten.
+export async function signInBrowser(page: Page, user: TestUser): Promise<void> {
+  await page.addInitScript(
+    ({ key, token }) => {
+      if (!window.localStorage.getItem(key)) window.localStorage.setItem(key, token);
+    },
+    { key: REFRESH_TOKEN_STORAGE_KEY, token: user.refresh },
+  );
+}
+
+// A new account lands on the colour screen once; skip it to reach the app.
+export async function openApp(page: Page, path = '/'): Promise<void> {
+  await page.goto(path);
+  const skip = page.getByRole('button', { name: 'Пропустити' });
+  const nav = page.getByRole('navigation', { name: 'Основна навігація' });
+  await expect(skip.or(nav)).toBeVisible();
+  if (await skip.isVisible()) {
+    await skip.click();
+    await expect(nav).toBeVisible();
+    if (path !== '/') await page.goto(path);
+  }
+}
