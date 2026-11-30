@@ -4,6 +4,10 @@ name: Deploy
 # Images always build. The server step runs only after you set the repository
 # variable DEPLOY_ENABLED=true and the secrets DEPLOY_HOST, DEPLOY_USER,
 # DEPLOY_SSH_KEY and DEPLOY_PATH (Settings > Secrets and variables > Actions).
+# The repository variable VITE_SENTRY_DSN (optional) turns on Sentry in the
+# browser. After the health check the server points the Telegram webhook at
+# https://<FRONTEND_URL host>/api/auth/telegram/webhook/ (skipped while
+# TELEGRAM_BOT_TOKEN is empty). Server .env: SENTRY_DSN_BACKEND for the API.
 
 on:
   push:
@@ -37,6 +41,9 @@ jobs:
           context: .
           file: nginx/Dockerfile
           push: true
+          build-args: |
+            VITE_SENTRY_DSN=${{ vars.VITE_SENTRY_DSN }}
+            VITE_SENTRY_RELEASE=${{ github.ref_name }}
           tags: ghcr.io/${{ github.repository_owner }}/freecook-web:${{ github.ref_name }}
 
   server:
@@ -64,5 +71,6 @@ jobs:
             docker compose -f docker-compose.prod.yml up -d
             sleep 5
             curl -fsS http://localhost/api/health/
+            docker compose -f docker-compose.prod.yml exec -T backend python manage.py set_telegram_webhook
           "
           rm -f key

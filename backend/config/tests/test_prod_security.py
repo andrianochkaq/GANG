@@ -82,3 +82,29 @@ def test_the_production_log_redacts_secrets(prod_environment):
     handler = prod_settings.LOGGING["handlers"]["console"]
     assert log_filter == "core.log_filters.SecretRedactingFilter"
     assert handler["filters"] == ["redact_secrets"]
+
+
+def test_sentry_is_not_started_without_a_dsn(prod_environment):
+    started = []
+    prod_environment.delenv("SENTRY_DSN_BACKEND", raising=False)
+    prod_environment.setattr(
+        "core.monitoring.init_sentry", lambda *args: started.append(args)
+    )
+
+    prod_settings = load_prod_settings()
+
+    assert prod_settings.SENTRY_DSN_BACKEND == ""
+    assert started == [("", "")]
+
+
+def test_sentry_gets_the_dsn_and_the_release_tag(prod_environment):
+    started = []
+    prod_environment.setenv("SENTRY_DSN_BACKEND", "https://key@sentry.example/1")
+    prod_environment.setenv("SENTRY_RELEASE", "v1.0.0")
+    prod_environment.setattr(
+        "core.monitoring.init_sentry", lambda *args: started.append(args)
+    )
+
+    load_prod_settings()
+
+    assert started == [("https://key@sentry.example/1", "v1.0.0")]

@@ -7,10 +7,17 @@ import { installAuthInterceptor } from './api/authInterceptor';
 import { apiClient } from './api/client';
 import { refreshAccessToken } from './api/session';
 import './i18n';
+import { initSentry } from './monitoring/initSentry';
 import { router } from './routes/router';
 import { useAuthStore } from './store/authStore';
 import './theme/global.css';
 import ThemeProvider from './theme/ThemeProvider';
+
+initSentry({
+  dsn: import.meta.env.VITE_SENTRY_DSN,
+  release: import.meta.env.VITE_SENTRY_RELEASE,
+  isProduction: import.meta.env.PROD,
+});
 
 const queryClient = new QueryClient({
   defaultOptions: {

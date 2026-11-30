@@ -1,0 +1,26 @@
+name: Uptime
+
+# Calls /api/health/ of the production site every 5 minutes (the shortest
+# interval GitHub allows). A failed run emails the repository watchers.
+# Set the repository variable UPTIME_URL, for example
+# https://freecook.example/api/health/ ; without it the job is skipped.
+# For a one-minute check also add an external monitor on the same address.
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  health:
+    if: vars.UPTIME_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check /api/health/
+        env:
+          UPTIME_URL: ${{ vars.UPTIME_URL }}
+        run: curl -fsS --max-time 15 --retry 3 --retry-delay 10 "$UPTIME_URL"

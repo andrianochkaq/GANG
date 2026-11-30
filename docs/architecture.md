@@ -460,7 +460,8 @@ flowchart LR
 ```
 
 - Images are tagged with the git tag; rollback = deploy the previous tag (migrations must stay backward compatible for one release).
-- Telegram webhook is set to the production URL on deploy (FC-905).
+- After the health check the deploy runs `python manage.py set_telegram_webhook`, which points the bot at `https://<site>/api/auth/telegram/webhook/` with `TELEGRAM_WEBHOOK_SECRET` and checks that Telegram kept the address (FC-905). It is skipped while `TELEGRAM_BOT_TOKEN` is empty.
+- Repository variables: `DEPLOY_ENABLED`, `VITE_SENTRY_DSN` (browser DSN, baked into the web image) and `UPTIME_URL` (address of `/api/health/` for the uptime workflow).
 
 ### 10.4 Configuration
 
@@ -498,9 +499,9 @@ All settings come from environment variables; `.env.example` lists them without 
 
 ## 12. Observability
 
-- Errors: Sentry for backend, Celery and frontend, with release = git tag.
-- Health: `/api/health/` checks database and Redis; an external uptime check calls it every minute.
-- Logs: JSON to stdout, collected by Docker with rotation; no codes, tokens or message contents logged.
+- Errors: Sentry for backend, Celery and frontend, with release = git tag. The backend reads `SENTRY_DSN_BACKEND` from the server `.env` and the web image gets `VITE_SENTRY_DSN` at build time; an empty DSN turns Sentry off. Request bodies are never sent. To prove it works after a deploy, run `docker compose -f docker-compose.prod.yml exec backend python manage.py send_sentry_test_event`.
+- Health: `/api/health/` checks database and Redis. The `Uptime` workflow calls it every 5 minutes (GitHub's minimum) and a failed run emails the watchers; for a one-minute check add an external monitor on the same address.
+- Logs: written to stdout, collected by Docker with rotation (`json-file`, 10 MB x 3 files per service in `docker-compose.prod.yml`); no codes, tokens or message contents logged.
 - Usage: AI tokens / images and SMS counts per day per feature, to watch cost against the limits.
 
 ---
