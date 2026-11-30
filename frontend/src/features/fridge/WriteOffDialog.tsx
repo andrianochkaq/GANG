@@ -26,7 +26,7 @@ type WriteOffDialogProps = {
   // What was eaten, in grams.
   eatenG: number;
   reason: WriteOffReason;
-  // What just happened, above the question («Додано в щоденник»).
+  // What just happened, shown above the question (for example, food was added).
   kicker?: string;
   onWrittenOff: (record: WriteOff, fridgeId: string) => void;
   onClose: () => void;

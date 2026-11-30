@@ -147,8 +147,8 @@ describe('write off after logging food', () => {
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(fridgeState.writeOff).not.toHaveBeenCalled();
-    // The food itself is still in the diary.
-    expect(screen.getAllByText('Йогурт грецький').length).toBeGreaterThan(0);
+    // The food itself is still in the diary: 150 g of 100 kcal per 100 g.
+    expect(await screen.findByRole('img', { name: 'Калорії за день: 8 % від цілі' })).toBeTruthy();
   });
 
   it('«Partially» takes exactly the amount that was entered', async () => {
