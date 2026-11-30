@@ -100,7 +100,9 @@ export default function ProfilePageNotifications() {
         ) : null}
       </div>
       {isBlocked ? (
-        <p className="fc-listrow__meta" role="status">{t('profile.notifications.browserDenied')}</p>
+        <p className="fc-listrow__meta" role="status">
+          {t('profile.notifications.browserDenied')}
+        </p>
       ) : null}
 
       <div className="fc-listrow">
@@ -117,7 +119,9 @@ export default function ProfilePageNotifications() {
 
       <p className="fc-listrow__meta">{t('profile.notifications.iphoneNote')}</p>
       {hasError ? (
-        <p className="fc-field__error" role="alert">{t('profile.notifications.error')}</p>
+        <p className="fc-field__error" role="alert">
+          {t('profile.notifications.error')}
+        </p>
       ) : null}
     </section>
   );
