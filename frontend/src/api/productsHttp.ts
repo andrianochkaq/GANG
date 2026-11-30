@@ -15,6 +15,7 @@ const suggestionSchema = z.object({
   unit: z.string(),
   category: z.string(),
   catalog_product: z.string().nullable(),
+  grams_per_piece: z.number().nullable().optional(),
 });
 
 const suggestionListSchema = z.object({ suggestions: z.array(suggestionSchema) });
@@ -26,6 +27,8 @@ export function toProductSuggestions(data: unknown): ProductSuggestion[] {
     unit: row.unit,
     category: row.category,
     catalogProduct: row.catalog_product,
+    // Only when the backend sent it, so rows without it stay as they were.
+    ...(row.grams_per_piece !== undefined && { gramsPerPiece: row.grams_per_piece }),
   }));
 }
 

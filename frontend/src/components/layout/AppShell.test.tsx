@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -7,8 +7,11 @@ import '../../i18n';
 import { createMockAuthApi, resetAuthMock } from '../../api/authMock';
 import type { Fridge } from '../../api/fridgesTypes';
 import type { Profile } from '../../api/profileTypes';
+import { resetCaloriesApi } from '../../features/calories/caloriesTestUtils';
+import { useUpdateCaloriesSettings } from '../../features/calories/useCalories';
 import { renderAppAt } from '../../features/auth/authTestUtils';
 import { useAuthStore } from '../../store/authStore';
+import AppShell from './AppShell';
 import Sidebar from './Sidebar';
 import { getNavItems } from './navItems';
 
@@ -30,6 +33,11 @@ vi.mock('../../api/fridges', () => ({
       fridgesState.value ? Promise.resolve(fridgesState.value) : new Promise(() => undefined),
   },
 }));
+
+vi.mock('../../api/calories', async () => {
+  const { delegatingCaloriesApi } = await import('../../features/calories/caloriesTestUtils');
+  return { caloriesApi: delegatingCaloriesApi };
+});
 
 vi.mock('../../api/profile', () => ({
   profileApi: {
@@ -57,6 +65,7 @@ describe('AppShell', () => {
     useAuthStore.setState({ accessToken: null, status: 'unknown' });
     profileState.value = { themeColor: 'white', isOnboardingDone: true };
     fridgesState.value = [];
+    resetCaloriesApi({ isEnabled: true });
   });
 
   afterEach(cleanup);
@@ -122,14 +131,63 @@ describe('AppShell', () => {
     expect(getNavs()).toHaveLength(2);
   });
 
-  it('hides Calories when the profile turns it off and leaves its route', async () => {
-    profileState.value = { ...profileState.value, caloriesEnabled: false };
+  it('hides Calories when the calorie settings turn it off and leaves its route', async () => {
+    resetCaloriesApi({ isEnabled: false });
     const router = await renderLoggedInAt('/calories');
 
-    expect(router.getPathname()).toBe('/');
+    await waitFor(() => expect(router.getPathname()).toBe('/'));
     for (const nav of getNavs()) {
       expect(within(nav).queryByRole('link', { name: 'Калорії' })).toBeNull();
     }
+  });
+
+  it('keeps Calories off the nav of an account with the tracker off', async () => {
+    resetCaloriesApi({ isEnabled: false });
+    await renderLoggedInAt('/');
+
+    await waitFor(() => {
+      for (const nav of getNavs()) {
+        expect(within(nav).queryByRole('link', { name: 'Калорії' })).toBeNull();
+      }
+    });
+  });
+});
+
+function CaloriesSwitch() {
+  const update = useUpdateCaloriesSettings();
+  return (
+    <button type="button" onClick={() => update.mutate({ isEnabled: false })}>
+      Вимкнути калорії
+    </button>
+  );
+}
+
+describe('AppShell calorie switch', () => {
+  beforeEach(() => {
+    fridgesState.value = [];
+    resetCaloriesApi({ isEnabled: true });
+  });
+
+  afterEach(cleanup);
+
+  it('removes the Calories tab at once when the tracker is turned off', async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={['/']}>
+          <Routes>
+            <Route element={<AppShell />}>
+              <Route path="/" element={<CaloriesSwitch />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findAllByRole('link', { name: 'Калорії' })).toHaveLength(2);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Вимкнути калорії' }));
+
+    await waitFor(() => expect(screen.queryAllByRole('link', { name: 'Калорії' })).toHaveLength(0));
   });
 });
 

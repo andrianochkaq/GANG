@@ -219,6 +219,7 @@ def test_a_suggestion_describes_the_catalog_product(owner, fridge, dairy):
                 "unit": "ml",
                 "category": "dairy",
                 "catalog_product": str(milk.pk),
+                "grams_per_piece": None,
             }
         ]
     }
@@ -252,6 +253,7 @@ def test_a_suggestion_describes_the_fridge_item(owner, fridge, dairy):
                 "unit": "l",
                 "category": "dairy",
                 "catalog_product": None,
+                "grams_per_piece": None,
             }
         ]
     }

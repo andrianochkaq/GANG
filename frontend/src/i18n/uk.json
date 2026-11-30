@@ -761,5 +761,88 @@
       "retry": "Спробувати ще раз",
       "save": "Не вдалося зберегти. Спробуйте ще раз."
     }
+  },
+  "calories": {
+    "loading": "Завантажуємо щоденник…",
+    "unit": {
+      "kcal": "ккал"
+    },
+    "status": {
+      "low": "замало",
+      "ok": "у нормі",
+      "high": "забагато"
+    },
+    "date": {
+      "label": "День",
+      "previous": "Попередній день",
+      "next": "Наступний день",
+      "today": "Сьогодні",
+      "yesterday": "Вчора"
+    },
+    "ring": {
+      "progressLabel": "З’їдено {{percent}}% від цілі",
+      "ofGoal": "з {{goal}} ккал",
+      "noGoal": "Ціль не задано",
+      "left": "Залишилось {{amount}} ккал",
+      "over": "Перевищено на {{amount}} ккал"
+    },
+    "macro": {
+      "title": "Білки, жири, вуглеводи",
+      "protein": "Білки",
+      "fat": "Жири",
+      "carbs": "Вуглеводи",
+      "proteinShort": "Б",
+      "fatShort": "Ж",
+      "carbsShort": "В",
+      "value": "{{amount}} г",
+      "ofGoal": "{{amount}} з {{goal}} г"
+    },
+    "meal": {
+      "breakfast": "Сніданок",
+      "lunch": "Обід",
+      "dinner": "Вечеря",
+      "snack": "Перекус"
+    },
+    "diary": {
+      "title": "Щоденник",
+      "food": "Страва",
+      "actions": "Дії",
+      "kcalValue": "{{amount}} ккал",
+      "grams": "{{amount}} г",
+      "servings_one": "{{amount}} порція",
+      "servings_few": "{{amount}} порції",
+      "servings_many": "{{amount}} порцій",
+      "servings_other": "{{amount}} порції",
+      "total": "Разом",
+      "emptyToday": "Сьогодні ще нічого не записано.",
+      "emptyOther": "У цей день нічого не записано.",
+      "add": "Додати їжу",
+      "remove": "Видалити: {{name}}"
+    },
+    "add": {
+      "title": "Додати їжу",
+      "close": "Закрити",
+      "searchLabel": "Пошук продукту",
+      "searchPlaceholder": "Знайти продукт",
+      "noFridge": "Щоб шукати продукти, оберіть холодильник.",
+      "notInCatalog": "Цього продукту немає в каталозі калорій.",
+      "meal": "Прийом їжі",
+      "amount": "Кількість",
+      "unit": "Одиниця",
+      "unitGrams": "г",
+      "unitPieces": "шт",
+      "submit": "Додати",
+      "submitGrams": "Додати {{amount}} г",
+      "submitPieces": "Додати {{amount}} шт · {{grams}} г"
+    },
+    "undo": {
+      "removed": "Видалено: {{name}}",
+      "action": "Скасувати"
+    },
+    "error": {
+      "load": "Не вдалося завантажити щоденник.",
+      "retry": "Спробувати ще раз",
+      "save": "Не вдалося зберегти. Спробуйте ще раз."
+    }
   }
 }

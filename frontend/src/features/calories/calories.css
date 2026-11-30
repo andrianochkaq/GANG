@@ -1,0 +1,166 @@
+/* The Calories tab. Tokens only; the ring, bars and table are the design
+   system's own (fc-ring, fc-macro, fc-table). */
+.fc-calories {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-14);
+}
+
+.fc-calories__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+
+.fc-calories__date {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.fc-calories__datelabel {
+  min-width: 96px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.fc-calories__ringcard {
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+}
+
+.fc-calories__ringtext {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.fc-calories__ringtitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.fc-calories__ringmeta {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.fc-calories__macros {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-14);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fc-calories__diary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.fc-calories__num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.fc-calories__meal {
+  text-align: left;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.fc-calories__name {
+  display: block;
+}
+
+.fc-calories__amount {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.fc-calories__total {
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+.fc-calories__hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Protein, fat and carbs columns: the table form of the diary, from 1024 px. */
+.fc-calories__macrocol {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .fc-calories__macrocol {
+    display: table-cell;
+  }
+}
+
+.fc-calories__scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  background: var(--overlay);
+}
+
+.fc-calories__sheet {
+  max-height: 90vh;
+  overflow-y: auto;
+  outline: none;
+}
+
+.fc-calories__sheethead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+
+.fc-calories__chosen {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.fc-calories__amountrow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+@media (min-width: 1024px) {
+  .fc-calories__scrim {
+    align-items: center;
+    justify-content: center;
+  }
+
+  .fc-calories__sheet {
+    width: 100%;
+    max-width: 480px;
+    border-radius: var(--radius-card-lg);
+  }
+}

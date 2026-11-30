@@ -1,5 +1,6 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 
+import { useCaloriesSettings } from '../../features/calories/useCalories';
 import CookedPromptHost from '../../features/chef/CookedPromptHost';
 import { useProfile } from '../../features/onboarding/useProfile';
 import TheWaterHeader from '../../features/water/TheWaterHeader';
@@ -15,7 +16,10 @@ import Sidebar from './Sidebar';
 export default function AppShell() {
   const { pathname } = useLocation();
   const profile = useProfile().data;
-  const isCaloriesEnabled = profile?.caloriesEnabled ?? true;
+  // The calorie settings decide; until they arrive the profile (or «on»)
+  // keeps the tab where it was, so the nav does not jump on every load.
+  const caloriesSettings = useCaloriesSettings().data;
+  const isCaloriesEnabled = caloriesSettings?.isEnabled ?? profile?.caloriesEnabled ?? true;
   const items = getNavItems(isCaloriesEnabled);
   const hasBottomNav = !isSubScreen(pathname);
 

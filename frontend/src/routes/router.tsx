@@ -13,6 +13,7 @@ import ThemePicker from '../features/onboarding/ThemePicker';
 import { ONBOARDING_COLOR_PATH } from '../features/onboarding/onboardingPaths';
 import GuestRoute from './GuestRoute';
 import AppShell from '../components/layout/AppShell';
+import CaloriesPage from '../features/calories/CaloriesPage';
 import AddProductSheet from '../features/fridge/AddProductSheet';
 import EditProductPage from '../features/fridge/EditProductPage';
 import FridgePage from '../features/fridge/FridgePage';
@@ -59,10 +60,7 @@ export const routes: RouteObject[] = [
                 element: <HomePage />,
               },
               { path: APP_PATHS.chef, element: <ChefPage /> },
-              {
-                path: APP_PATHS.calories,
-                element: <PlaceholderPage titleKey="shell.nav.calories" />,
-              },
+              { path: APP_PATHS.calories, element: <CaloriesPage /> },
               {
                 path: APP_PATHS.profile,
                 element: (

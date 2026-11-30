@@ -9,6 +9,9 @@ export type ProductSuggestion = {
   category: string;
   // Catalog link, or null for a name the fridge has but the catalog does not.
   catalogProduct: string | null;
+  // Weight of one piece in grams, when the catalog knows it (adding food in
+  // pieces needs it); absent or null otherwise.
+  gramsPerPiece?: number | null;
 };
 
 // The product behind a barcode (GET /api/products/barcodes/<code>/, FC-407).

@@ -15,3 +15,11 @@ vi.mock('../api/water', async () => {
   const { createMockWaterApi } = await import('../api/waterMock');
   return { waterApi: createMockWaterApi(0, { isEnabled: false }) };
 });
+
+// The nav reads the calorie settings, so every logged-in screen asks for
+// them. Tests talk to an in-memory food API with the tracker on, unless a
+// test file mocks ../api/calories itself.
+vi.mock('../api/calories', async () => {
+  const { createMockCaloriesApi } = await import('../api/caloriesMock');
+  return { caloriesApi: createMockCaloriesApi(0) };
+});

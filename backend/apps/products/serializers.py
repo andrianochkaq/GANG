@@ -249,6 +249,7 @@ class ProductSuggestionSerializer(serializers.Serializer):
 
     ``source`` says whether the fridge already has it. ``unit``, ``category``
     (a slug) and ``catalog_product`` are what the add request needs.
+    ``grams_per_piece`` is the weight of one piece, empty when unknown.
     """
 
     source = serializers.ChoiceField(choices=SuggestionSource.choices)
@@ -256,6 +257,7 @@ class ProductSuggestionSerializer(serializers.Serializer):
     unit = serializers.ChoiceField(choices=ProductUnit.choices)
     category = serializers.CharField()
     catalog_product = serializers.UUIDField(allow_null=True)
+    grams_per_piece = serializers.IntegerField(allow_null=True)
 
 
 class ProductSuggestionListSerializer(serializers.Serializer):

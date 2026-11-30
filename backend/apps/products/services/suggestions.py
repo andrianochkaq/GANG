@@ -66,6 +66,9 @@ class ProductSuggestion:
     unit: str
     category: str
     catalog_product: UUID | None
+    # Grams in one piece, when the catalog knows it; adding food in pieces
+    # (the calorie diary) needs it.
+    grams_per_piece: int | None = None
 
 
 def suggest_products(fridge_id, text, limit=MAX_SUGGESTIONS):
@@ -109,7 +112,13 @@ def _find_fridge_suggestions(fridge_id, text, limit):
     for tier in tiers:
         if len(suggestions) >= limit:
             break
-        rows = tier.values("name", "unit", "category__slug", "catalog_product_id")
+        rows = tier.values(
+            "name",
+            "unit",
+            "category__slug",
+            "catalog_product_id",
+            "catalog_product__grams_per_piece",
+        )
         for row in rows[:MAX_FRIDGE_ROWS]:
             key = (row["name"].lower(), row["unit"])
             if key not in seen:
@@ -124,7 +133,7 @@ def _build_catalog_tiers(text):
     name_starts = Q(name__istartswith=text)
     alias_starts = Q(matches_alias=True)
     by_length = (Length("name"), "name")
-    fields = ("id", "name", "default_unit", "category__slug")
+    fields = ("id", "name", "default_unit", "category__slug", "grams_per_piece")
     by_name = catalog.filter(name_starts).order_by(*by_length)
     by_alias = catalog.filter(alias_starts).exclude(name_starts).order_by(*by_length)
     similar = _keep_similar(catalog.exclude(name_starts | alias_starts), text)
@@ -159,6 +168,7 @@ def _build_fridge_suggestion(row):
         unit=row["unit"],
         category=row["category__slug"],
         catalog_product=row["catalog_product_id"],
+        grams_per_piece=row["catalog_product__grams_per_piece"],
     )
 
 
@@ -169,4 +179,5 @@ def _build_catalog_suggestion(row):
         unit=row["default_unit"],
         category=row["category__slug"],
         catalog_product=row["id"],
+        grams_per_piece=row["grams_per_piece"],
     )
