@@ -92,14 +92,14 @@ export async function signInBrowser(page: Page, user: TestUser): Promise<void> {
   );
 }
 
-// A new account lands on the colour screen once; skip it to reach the app.
+// A new account lands on the colour screen once; confirm it to reach the app.
 export async function openApp(page: Page, path = '/'): Promise<void> {
   await page.goto(path);
-  const skip = page.getByRole('button', { name: 'Пропустити' });
+  const done = page.getByRole('button', { name: 'Готово' });
   const nav = page.getByRole('navigation', { name: 'Основна навігація' });
-  await expect(skip.or(nav)).toBeVisible();
-  if (await skip.isVisible()) {
-    await skip.click();
+  await expect(done.or(nav)).toBeVisible();
+  if (await done.isVisible()) {
+    await done.click();
     await expect(nav).toBeVisible();
     if (path !== '/') await page.goto(path);
   }

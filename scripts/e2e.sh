@@ -28,6 +28,12 @@ if ! "${compose[@]}" up -d --build --wait db redis mailpit mock-ai backend celer
   exit 1
 fi
 
+# Categories and the product catalog are data, not migrations: without
+# them no product can be added and no receipt line has a valid category.
+echo "== e2e: loading the catalog"
+"${compose[@]}" exec -T backend python manage.py load_catalog
+"${compose[@]}" exec -T backend python manage.py load_conversions
+
 echo "== e2e: running the journeys"
 status=0
 (
