@@ -838,3 +838,38 @@ button { cursor: pointer; }
   .fc-waterpill__wide { display: inline; }
   .fc-waterpage { max-width: 640px; margin: 0; }
 }
+
+/* Calories (FC-605): ring, macro bars, date switcher, diary (Calories3, DCalories). */
+.fc-visuallyhidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.fc-macro { display: flex; flex-direction: column; gap: 5px; }
+.fc-macro__head { display: flex; justify-content: space-between; font-size: 14px; }
+.fc-macro__name { font-weight: 600; }
+.fc-macro__name small { font-size: 14px; font-weight: 400; color: var(--text-muted); }
+.fc-macro__status { font-size: 12px; font-weight: 600; color: var(--ink); }
+.fc-macro__status--low { color: var(--status-soon-fg); }
+.fc-macro__bar { height: 8px; border-radius: 4px; background: var(--bg); overflow: hidden; }
+.fc-macro__bar > span { display: block; height: 100%; border-radius: 4px; background: var(--accent); }
+.fc-macro__bar--low > span { background: var(--macro-low); }
+.fc-ring { position: relative; width: 116px; height: 116px; flex-shrink: 0; }
+.fc-ring__track { stroke: var(--bg); }
+.fc-ring__value { stroke: var(--accent); }
+.fc-ring__label { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.fc-ring__num { font-family: var(--font-display); font-size: 24px; font-weight: 600; line-height: 1; }
+.fc-ring__of { font-size: 12px; color: var(--text-muted); }
+.fc-caloriespage__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-12); flex-wrap: wrap; }
+.fc-dateswitch { display: flex; align-items: center; gap: var(--space-4); }
+.fc-dateswitch__label { min-width: 96px; text-align: center; font-size: 15px; font-weight: 600; }
+.fc-dateswitch .fc-iconbtn:disabled { background: var(--neutral-tile); color: var(--text-subtle); cursor: default; }
+.fc-caloriesring { flex-direction: row; align-items: center; gap: var(--space-20); }
+.fc-caloriesring__side { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-4); min-width: 0; }
+.fc-caloriesring__left { font-family: var(--font-display); font-size: 24px; font-weight: 600; line-height: 1.1; }
+.fc-macrolist { gap: var(--space-14); }
+.fc-diary { gap: var(--space-14); }
+.fc-diary__meal { display: flex; flex-direction: column; gap: var(--space-6); }
+.fc-diary__meal .fc-field__hint { margin: 0; }
+.fc-diary__total { display: flex; flex-direction: column; gap: 2px; padding-top: var(--space-12); border-top: 1px solid var(--divider); }
+.fc-foodsheet { max-height: 90vh; overflow-y: auto; }
+.fc-foodsheet .fc-inputrow > .fc-field { flex: 1; min-width: 0; }
+@media (min-width: 1024px) {
+  .fc-caloriespage { max-width: 640px; margin: 0; }
+}

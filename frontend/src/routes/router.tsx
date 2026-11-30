@@ -22,6 +22,7 @@ import HomePage from '../features/home/HomePage';
 import FridgeSwitcher from '../features/fridges/FridgeSwitcher';
 import NotFoundPage from '../features/placeholder/NotFoundPage';
 import PlaceholderPage from '../features/placeholder/PlaceholderPage';
+import CaloriesPage from '../features/calories/CaloriesPage';
 import ChefPage from '../features/chef/ChefPage';
 import ReceiptPage from '../features/receipts/ReceiptPage';
 import ShoppingPage from '../features/shopping/ShoppingPage';
@@ -62,7 +63,7 @@ export const routes: RouteObject[] = [
               { path: APP_PATHS.chef, element: <ChefPage /> },
               {
                 path: APP_PATHS.calories,
-                element: <PlaceholderPage titleKey="shell.nav.calories" />,
+                element: <CaloriesPage />,
               },
               {
                 path: APP_PATHS.profile,

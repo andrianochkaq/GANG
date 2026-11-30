@@ -18,6 +18,8 @@
   --border-input: #ddd7cc;
   --neutral-tile: #f1eee7;
   --toggle-off: #c9c3b6;
+  /* Calories (FC-605): macro bar fill below goal; always paired with a word. */
+  --macro-low: #d9a23a;
   /* Water (FC-609): fixed blues, the same in every theme. */
   --water-bg: #e3ecf6;
   --water-fill: #2f5e8c;
