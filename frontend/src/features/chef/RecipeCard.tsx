@@ -9,6 +9,10 @@ type RecipeCardProps = {
   recipe: ChefRecipe;
   isMarkingCooked: boolean;
   addedNote: string | null;
+  // Save to Recipe Journal (FC-805): not yet, on its way, or in the journal.
+  saveState: 'idle' | 'saving' | 'saved';
+  isSaveFailed: boolean;
+  onSave: () => void;
   onCooked: () => void;
   onOtherIdea: () => void;
   onAddMissing: () => void;
@@ -21,6 +25,9 @@ export default function RecipeCard({
   recipe,
   isMarkingCooked,
   addedNote,
+  saveState,
+  isSaveFailed,
+  onSave,
   onCooked,
   onOtherIdea,
   onAddMissing,
@@ -133,7 +140,37 @@ export default function RecipeCard({
         <button type="button" className="fc-btn fc-btn--neutral" onClick={onOtherIdea}>
           {t('chef.recipe.otherIdea')}
         </button>
+        {saveState === 'saved' ? (
+          <p className="fc-recipe__saved" role="status">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M5 12l5 5 9-10" />
+            </svg>
+            {t('chef.recipe.saved')}
+          </p>
+        ) : (
+          <button
+            type="button"
+            className="fc-btn fc-btn--tonal fc-recipe__save"
+            disabled={saveState === 'saving'}
+            onClick={onSave}
+          >
+            {saveState === 'saving' ? t('chef.recipe.saving') : t('chef.recipe.save')}
+          </button>
+        )}
       </div>
+      {isSaveFailed && saveState === 'idle' && (
+        <p className="fc-field__error" role="alert">
+          {t('chef.recipe.saveError')}
+        </p>
+      )}
     </article>
   );
 }

@@ -72,6 +72,15 @@ export function resetChefMock(options: { unavailable?: boolean } = {}): void {
   isUnavailable = options.unavailable ?? false;
 }
 
+// One recipe of a mock Chef answer, for the mock Recipe Journal (FC-805).
+export function findMockChefRecipe(messageId: string, recipeIndex: number): ChefRecipe | null {
+  for (const conversation of conversations.values()) {
+    const found = conversation.messages.find((row) => row.id === messageId);
+    if (found) return found.recipes[recipeIndex] ?? null;
+  }
+  return null;
+}
+
 export function createMockChefApi(delayMs = RESPONSE_DELAY_MS): ChefApi {
   function find(conversationId: string): ChefConversation {
     const conversation = conversations.get(conversationId);

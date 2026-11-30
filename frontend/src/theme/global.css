@@ -723,6 +723,11 @@ button { cursor: pointer; }
 .fc-recipe .fc-btn { height: auto; min-height: 44px; padding: var(--space-8) var(--space-12); white-space: normal; text-align: center; }
 .fc-recipe__actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-8); }
 .fc-recipe__done { margin: 0; font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+/* Save to Recipe Journal (FC-805): a full row under the two actions */
+.fc-recipe__save, .fc-recipe__saved { grid-column: 1 / -1; }
+.fc-recipe__saved { margin: 0; min-height: var(--size-control-sm); display: flex; align-items: center; justify-content: center; gap: var(--space-6);
+  font-size: 14px; font-weight: 600; color: var(--ink); }
+.fc-recipe__saved svg { width: 16px; height: 16px; flex-shrink: 0; }
 
 .fc-chef__composer { position: sticky; bottom: calc(var(--size-nav) + env(safe-area-inset-bottom, 0px)); z-index: 2; margin-top: auto; padding: var(--space-10) 0 var(--space-12); background: var(--bg); display: flex; flex-direction: column; gap: var(--space-6); }
 .fc-askbar { display: flex; align-items: center; gap: var(--space-8); height: 52px; box-sizing: border-box; padding: 0 4px 0 var(--space-16); border: 1px solid var(--line); border-radius: 26px; background: var(--surface); }
