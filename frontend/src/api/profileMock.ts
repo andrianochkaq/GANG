@@ -27,7 +27,17 @@ function parseStoredProfile(text: string | null): Profile | null {
   try {
     const data = JSON.parse(text) as Partial<Profile>;
     if (typeof data.themeColor === 'string' && isThemeId(data.themeColor)) {
-      return { themeColor: data.themeColor, isOnboardingDone: data.isOnboardingDone === true };
+      const stored: Profile = {
+        themeColor: data.themeColor,
+        isOnboardingDone: data.isOnboardingDone === true,
+      };
+      if (typeof data.email === 'string') {
+        stored.email = data.email;
+      }
+      if (typeof data.caloriesEnabled === 'boolean') {
+        stored.caloriesEnabled = data.caloriesEnabled;
+      }
+      return stored;
     }
   } catch {
     // A broken value is treated as no value.

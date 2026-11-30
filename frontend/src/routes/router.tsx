@@ -17,10 +17,10 @@ import ActivityFeed from '../features/fridge/ActivityFeed';
 import AddProductSheet from '../features/fridge/AddProductSheet';
 import EditProductPage from '../features/fridge/EditProductPage';
 import FridgePage from '../features/fridge/FridgePage';
-import CurrentFridgeCard from '../features/fridges/CurrentFridgeCard';
 import HomePage from '../features/home/HomePage';
 import FridgeSwitcher from '../features/fridges/FridgeSwitcher';
 import NotFoundPage from '../features/placeholder/NotFoundPage';
+import ProfilePage from '../features/profile/ProfilePage';
 import PlaceholderPage from '../features/placeholder/PlaceholderPage';
 import CaloriesPage from '../features/calories/CaloriesPage';
 import ChefPage from '../features/chef/ChefPage';
@@ -67,11 +67,11 @@ export const routes: RouteObject[] = [
               },
               {
                 path: APP_PATHS.profile,
-                element: (
-                  <PlaceholderPage titleKey="shell.nav.profile">
-                    <CurrentFridgeCard />
-                  </PlaceholderPage>
-                ),
+                element: <ProfilePage />,
+              },
+              {
+                path: APP_PATHS.profilePassword,
+                element: <PlaceholderPage titleKey="profile.password.title" />,
               },
               {
                 path: APP_PATHS.shopping,

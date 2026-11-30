@@ -8,6 +8,9 @@ export type Profile = {
   // How the home screen greets the user; both may be empty.
   name?: string;
   nickname?: string;
+  // Only accounts that signed up or linked an email have one; the profile
+  // shows the change-password row for them alone.
+  email?: string;
   themeColor: ThemeId;
   isOnboardingDone: boolean;
   // USER_PROFILE.calories_enabled (architecture.md). /api/me/ does not send
