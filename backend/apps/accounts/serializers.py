@@ -309,6 +309,21 @@ class MergeRequiredSerializer(serializers.Serializer):
     expires_in_seconds = serializers.IntegerField()
 
 
+class AccountDeletionCodeRequestSerializer(serializers.Serializer):
+    """Where the code that confirms deleting the account is sent."""
+
+    method = serializers.ChoiceField(choices=["email", "phone", "telegram"])
+
+
+class AccountDeletionSerializer(AccountDeletionCodeRequestSerializer):
+    """The way the code was sent and the code itself."""
+
+    code = serializers.RegexField(
+        regex=rf"^[0-9]{{{CODE_LENGTH}}}$",
+        error_messages={"invalid": f"Введіть код із {CODE_LENGTH} цифр."},
+    )
+
+
 class ApiErrorSerializer(serializers.Serializer):
     """The error body every endpoint returns (docs/architecture.md, 5.4)."""
 
