@@ -11,6 +11,7 @@ import NavIcon from '../../components/layout/NavIcon';
 import { APP_PATHS } from '../../routes/paths';
 import ProductSearch from '../fridges/ProductSearch';
 import { useCurrentFridge } from '../fridges/useFridges';
+import { useProfile } from '../onboarding/useProfile';
 import ConfirmDialog from './ConfirmDialog';
 import ProductCard from './ProductCard';
 import { byExpiry, categoryName, categoryOrder } from './productFormat';
@@ -46,7 +47,10 @@ export default function FridgePage() {
   const location = useLocation();
   const fridge = useCurrentFridge();
   const fridgeId = fridge?.id ?? '';
-  const itemsQuery = useFridgeItems(fridge?.id);
+  const isShared = (fridge?.memberCount ?? 1) > 1;
+  // A shared fridge polls, so what other members change shows here (FC-707).
+  const itemsQuery = useFridgeItems(fridge?.id, { isShared });
+  const meId = useProfile().data?.id;
   const updateItem = useUpdateItem(fridgeId);
   const consumeItem = useConsumeItem(fridgeId);
   const deleteItem = useDeleteItem(fridgeId);
@@ -178,7 +182,13 @@ export default function FridgePage() {
     }
   }
 
-  const cardHandlers = { onDecrease: decrease, onIncrease: increase, onDelete: setToDelete };
+  const cardHandlers = {
+    onDecrease: decrease,
+    onIncrease: increase,
+    onDelete: setToDelete,
+    isAuthorShown: isShared,
+    meId,
+  };
   const memberCount = fridge?.memberCount ?? 1;
   const isSearching = query.length > 0;
 
@@ -206,6 +216,9 @@ export default function FridgePage() {
                   : t('fridge.seenBy', { count: memberCount }),
             })}
           </p>
+          <Link to={APP_PATHS.fridgeActivity} className="fc-fridge__activity">
+            {t('fridge.activityLink')}
+          </Link>
         </div>
         <div className="fc-fridge__desktopactions">
           <Link to={APP_PATHS.home} className="fc-btn fc-btn--md fc-btn--plain">

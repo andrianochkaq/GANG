@@ -8,13 +8,33 @@ export function fridgeItemsKey(fridgeId: string) {
   return fridgeQueryKey(fridgeId, 'items');
 }
 
+export function fridgeActivityKey(fridgeId: string) {
+  return fridgeQueryKey(fridgeId, 'activity');
+}
+
+// In a shared fridge another member's change shows here within this time
+// while the screen is open (FC-707), as the shopping list does.
+export const FRIDGE_POLL_MS = 10_000;
+
 // Everything in the fridge. Each change below shows at once in this cache
 // and is checked against the backend afterwards, so a reload shows the same.
-export function useFridgeItems(fridgeId: string | undefined) {
+// `isShared` polls, so what other members change shows without a reload.
+export function useFridgeItems(fridgeId: string | undefined, { isShared = false } = {}) {
   return useQuery({
     queryKey: fridgeItemsKey(fridgeId ?? 'none'),
     queryFn: () => fridgeItemsApi.listItems(fridgeId as string),
     enabled: Boolean(fridgeId),
+    refetchInterval: isShared ? FRIDGE_POLL_MS : false,
+  });
+}
+
+// The last 50 changes of the fridge, the newest first (FC-705, FC-707).
+export function useFridgeActivity(fridgeId: string | undefined) {
+  return useQuery({
+    queryKey: fridgeActivityKey(fridgeId ?? 'none'),
+    queryFn: () => fridgeItemsApi.listActivity(fridgeId as string),
+    enabled: Boolean(fridgeId),
+    refetchInterval: FRIDGE_POLL_MS,
   });
 }
 
@@ -45,6 +65,7 @@ function useOptimistic(fridgeId: string) {
       void queryClient.invalidateQueries({ queryKey: key });
       void queryClient.invalidateQueries({ queryKey: ['fridges'] });
       void queryClient.invalidateQueries({ queryKey: fridgeQueryKey(fridgeId, 'use-first') });
+      void queryClient.invalidateQueries({ queryKey: fridgeActivityKey(fridgeId) });
     },
   };
 }

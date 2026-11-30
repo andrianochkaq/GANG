@@ -60,6 +60,10 @@ function item(overrides: Partial<FridgeItem> & Pick<FridgeItem, 'id' | 'name'>):
     expiresAt: null,
     openedAt: null,
     addedBy: 'me',
+    addedByName: '',
+    lastChangedBy: null,
+    lastChangedByName: '',
+    lastChangedAt: null,
     createdAt: '2026-11-03T10:00:00Z',
     ...overrides,
   };

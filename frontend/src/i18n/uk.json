@@ -325,6 +325,7 @@
     "close": "Закрити холодильник",
     "closeShort": "Закрити",
     "backToFridge": "Назад до холодильника",
+    "activityLink": "Історія змін",
     "addProduct": "Додати продукт",
     "searchLabel": "Пошук продукту",
     "searchPlaceholder": "Знайти продукт або категорію",
@@ -373,7 +374,9 @@
       "expiry": "Вжити:",
       "decrease": "Зменшити кількість: {{name}}",
       "increase": "Збільшити кількість: {{name}}",
-      "delete": "Видалити: {{name}}"
+      "delete": "Видалити: {{name}}",
+      "added": "Додано: {{name}}, {{when}}",
+      "changed": "Змінено: {{name}}, {{when}}"
     },
     "expiry": {
       "expired": "прострочено",
@@ -445,7 +448,8 @@
       "gone": "Цього продукту вже немає в холодильнику.",
       "useBy": "вжити {{when}}",
       "addedByYou": "Додали ви, {{date}}",
-      "addedByMember": "Додав інший учасник, {{date}}",
+      "addedByMember": "Додано: {{name}}, {{date}}",
+      "changedBy": "Останні зміни: {{name}}, {{when}}",
       "added": "Додано {{date}}",
       "cook": "Що приготувати з «{{name}}»?",
       "cookPrompt": "Що приготувати з «{{name}}»?",
@@ -453,6 +457,37 @@
       "increaseBy": "Збільшити на {{step}}",
       "save": "Зберегти зміни",
       "delete": "Видалити з холодильника"
+    },
+    "who": {
+      "you": "ви",
+      "gone": "колишній учасник"
+    },
+    "when": {
+      "today": "сьогодні о {{time}}",
+      "yesterday": "вчора о {{time}}"
+    },
+    "activity": {
+      "title": "Історія змін",
+      "subtitle": "Останні 50 змін у холодильнику",
+      "listLabel": "Зміни в холодильнику, спершу нові",
+      "loading": "Завантажуємо історію…",
+      "loadError": "Не вдалося завантажити історію змін.",
+      "empty": "Змін ще немає. Тут буде видно, хто що додав, змінив чи видалив.",
+      "meta": "{{action}} · {{who}}",
+      "withReason": "{{action}} · {{reason}}",
+      "kinds": {
+        "added": "Додано {{amount}}",
+        "increased": "+{{amount}}",
+        "decreased": "−{{amount}}",
+        "removed": "Видалено"
+      },
+      "reasons": {
+        "manual": "вручну",
+        "calories": "калорії",
+        "recipe": "рецепт",
+        "receipt": "чек",
+        "shopping": "список покупок"
+      }
     }
   },
   "shopping": {

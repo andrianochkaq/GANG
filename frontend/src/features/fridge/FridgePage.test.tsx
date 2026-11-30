@@ -49,6 +49,10 @@ function item(overrides: Partial<FridgeItem> & Pick<FridgeItem, 'id' | 'name'>):
     expiresAt: null,
     openedAt: null,
     addedBy: 'me',
+    addedByName: '',
+    lastChangedBy: null,
+    lastChangedByName: '',
+    lastChangedAt: null,
     createdAt: '2026-11-03T10:00:00Z',
     ...overrides,
   };
@@ -78,6 +82,7 @@ const TOMATOES = item({
   unit: 'kg',
   expiresAt: addDays(5),
   addedBy: 'someone',
+  addedByName: 'Олексій',
 });
 const EGGS = item({ id: 'e', name: 'Яйця', category: 'meat-fish', quantity: 6 });
 
@@ -430,7 +435,7 @@ describe('EditProductPage', () => {
     cleanup();
 
     await openEdit('t');
-    expect(await screen.findByText('Додав інший учасник, 3 листопада')).toBeTruthy();
+    expect(await screen.findByText('Додано: Олексій, 3 листопада')).toBeTruthy();
   });
 
   it('saves only what changed and goes back to the fridge', async () => {

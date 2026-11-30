@@ -13,6 +13,7 @@ import ThemePicker from '../features/onboarding/ThemePicker';
 import { ONBOARDING_COLOR_PATH } from '../features/onboarding/onboardingPaths';
 import GuestRoute from './GuestRoute';
 import AppShell from '../components/layout/AppShell';
+import ActivityFeed from '../features/fridge/ActivityFeed';
 import AddProductSheet from '../features/fridge/AddProductSheet';
 import EditProductPage from '../features/fridge/EditProductPage';
 import FridgePage from '../features/fridge/FridgePage';
@@ -78,6 +79,7 @@ export const routes: RouteObject[] = [
               { path: APP_PATHS.fridge, element: <FridgePage /> },
               { path: APP_PATHS.fridgeAdd, element: <AddProductSheet /> },
               { path: APP_PATHS.fridgeReceipt, element: <ReceiptPage /> },
+              { path: APP_PATHS.fridgeActivity, element: <ActivityFeed /> },
               { path: `${APP_PATHS.fridge}/items/:itemId`, element: <EditProductPage /> },
               {
                 path: APP_PATHS.fridges,

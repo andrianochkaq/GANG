@@ -344,6 +344,10 @@ button { cursor: pointer; }
 .fc-fridge__title, .fc-subscreen__title { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 24px; line-height: 1.15; }
 .fc-subscreen__title { font-size: 22px; }
 .fc-fridge__meta, .fc-subscreen__meta { margin: 0; font-size: 13px; color: var(--text-subtle); }
+/* «Історія змін» under the fridge meta (FC-707) */
+.fc-fridge__activity { align-self: flex-start; display: inline-flex; align-items: center; min-height: 32px; font-size: 13px; font-weight: 600; color: var(--ink); }
+.fc-fridge__activity:hover { text-decoration: none; }
+.fc-fridge__activity:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-sm); }
 .fc-fridge__mascot { order: 2; width: 44px; height: 60px; object-fit: contain; flex-shrink: 0; }
 .fc-fridge__desktopactions { display: none; }
 .fc-fridge__search { position: relative; z-index: 2; }
@@ -373,6 +377,8 @@ button { cursor: pointer; }
 .fc-product__top { display: flex; align-items: center; gap: var(--space-8); }
 .fc-product__name { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; color: var(--text); text-decoration: none; overflow-wrap: break-word; }
 .fc-product__name:hover { text-decoration: underline; }
+/* Who added or last changed it, in a shared fridge (FC-707) */
+.fc-product__meta { margin: calc(-1 * var(--space-4)) 0 0; font-size: 12px; color: var(--text-muted); }
 .fc-product__actions { display: flex; align-items: center; gap: var(--space-8); }
 .fc-product__qty { min-width: 72px; text-align: center; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .fc-product__spacer { flex: 1; }
@@ -414,6 +420,13 @@ button { cursor: pointer; }
 .fc-edit__summary { display: flex; flex-direction: column; gap: var(--space-8); padding: var(--space-14) var(--space-16); border-radius: var(--radius-card); background: var(--surface); }
 .fc-edit__name { margin: 0; font-size: 18px; font-weight: 600; overflow-wrap: break-word; }
 .fc-edit__meta { margin: 0; font-size: 13px; color: var(--text-subtle); }
+/* The fridge activity feed (FC-707): Profile3 rows with the time on the right */
+.fc-activity { list-style: none; }
+.fc-activity .fc-listrow { padding: var(--space-8) 0; }
+.fc-activity__link { flex: 1; min-width: 0; display: flex; color: inherit; text-decoration: none; }
+.fc-activity__link:hover .fc-listrow__title { text-decoration: underline; }
+.fc-activity__link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-sm); }
+.fc-activity__time { flex-shrink: 0; font-size: 12px; color: var(--text-muted); text-align: right; }
 .fc-edit__chef { align-self: flex-start; font-size: 14px; font-weight: 600; color: var(--ink); }
 .fc-edit__grid { display: flex; flex-direction: column; gap: var(--space-14); }
 .fc-edit__actions { display: flex; flex-direction: column-reverse; gap: var(--space-8); }

@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import type { FridgeItem } from '../../api/fridgeItemsTypes';
 import NavIcon from '../../components/layout/NavIcon';
 import { APP_PATHS, fridgeItemPath } from '../../routes/paths';
+import { isChangedAfterAdding, whenText, whoText } from './activityFormat';
 import { expiryOf, quantityText, stepFor } from './productFormat';
 
 type ProductCardProps = {
@@ -13,6 +14,10 @@ type ProductCardProps = {
   onDelete: (item: FridgeItem) => void;
   // The Use First tab: «Cook with this» opens AI Chef with the item (FC-504).
   isCookShown?: boolean;
+  // A shared fridge: show who added or last changed it (FC-707).
+  isAuthorShown?: boolean;
+  // The signed-in user's id, so their own changes read as «you».
+  meId?: string;
 };
 
 // One product (board Fridge3): name and expiry badge, then − amount +,
@@ -23,10 +28,27 @@ export default function ProductCard({
   onIncrease,
   onDelete,
   isCookShown = false,
+  isAuthorShown = false,
+  meId,
 }: ProductCardProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const expiry = expiryOf(t, item.expiresAt);
   const step = stepFor(item.unit);
+  const author = isAuthorShown ? authorText() : null;
+
+  // Who changed it last and when, or who added it when nobody changed it since.
+  function authorText(): string {
+    if (isChangedAfterAdding(item) && item.lastChangedAt) {
+      return t('fridge.card.changed', {
+        name: whoText(t, item.lastChangedBy, item.lastChangedByName, meId),
+        when: whenText(t, item.lastChangedAt, i18n.language),
+      });
+    }
+    return t('fridge.card.added', {
+      name: whoText(t, item.addedBy, item.addedByName, meId),
+      when: whenText(t, item.createdAt, i18n.language),
+    });
+  }
 
   return (
     <li className="fc-product">
@@ -48,6 +70,7 @@ export default function ProductCard({
           <span className="fc-badge fc-badge--soon">{t('fridge.useFirst.opened')}</span>
         )}
       </div>
+      {author && <p className="fc-product__meta">{author}</p>}
       <div className="fc-product__actions">
         <button
           type="button"

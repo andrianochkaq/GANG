@@ -13,6 +13,8 @@ export const APP_PATHS = {
   fridgeAdd: '/fridge/add',
   // Add from a receipt photo (FC-405).
   fridgeReceipt: '/fridge/receipt',
+  // Who changed what in the fridge, the last 50 changes (FC-707).
+  fridgeActivity: '/fridge/activity',
   recipes: '/recipes',
   // Water balance (FC-609).
   water: '/water',

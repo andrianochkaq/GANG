@@ -4,6 +4,7 @@ import { toAuthApiError } from './authErrors';
 import { apiClient } from './client';
 import type {
   ConsumeResult,
+  FridgeActivity,
   FridgeItem,
   ProductUnit,
   WriteOff,
@@ -11,7 +12,7 @@ import type {
   FridgeItemsApi,
   NewFridgeItem,
 } from './fridgeItemsTypes';
-import { isProductUnit } from './fridgeItemsTypes';
+import { ACTIVITY_KINDS, STOCK_REASONS, isProductUnit } from './fridgeItemsTypes';
 import { fridgePath } from './fridgesHttp';
 
 export function itemsPath(fridgeId: string): string {
@@ -20,6 +21,10 @@ export function itemsPath(fridgeId: string): string {
 
 export function writeOffPath(fridgeId: string): string {
   return `${fridgePath(fridgeId)}write-off/`;
+}
+
+export function activityPath(fridgeId: string): string {
+  return `${fridgePath(fridgeId)}activity/`;
 }
 
 export function useFirstPath(fridgeId: string): string {
@@ -44,6 +49,11 @@ const itemSchema = z.object({
   expires_at: z.string().nullable(),
   opened_at: z.string().nullable(),
   added_by: z.string().nullable(),
+  // Who added and changed it (FC-705); optional, so a row without them still reads.
+  added_by_name: z.string().nullish(),
+  last_changed_by: z.string().nullish(),
+  last_changed_by_name: z.string().nullish(),
+  last_changed_at: z.string().nullish(),
   created_at: z.string(),
 });
 
@@ -59,7 +69,43 @@ export function toFridgeItem(data: unknown): FridgeItem {
     expiresAt: row.expires_at,
     openedAt: row.opened_at,
     addedBy: row.added_by,
+    addedByName: row.added_by_name ?? '',
+    lastChangedBy: row.last_changed_by ?? null,
+    lastChangedByName: row.last_changed_by_name ?? '',
+    lastChangedAt: row.last_changed_at ?? null,
     createdAt: row.created_at,
+  };
+}
+
+const activitySchema = z.object({
+  id: z.string(),
+  item: z.string().nullable(),
+  item_name: z.string(),
+  unit: z.string().transform((value) => (isProductUnit(value) ? value : 'pcs')),
+  // DecimalFields come as strings ("-100.000").
+  delta: z.union([z.string(), z.number()]).transform(Number),
+  quantity_after: z.union([z.string(), z.number()]).transform(Number),
+  reason: z.enum(STOCK_REASONS).catch('manual'),
+  kind: z.enum(ACTIVITY_KINDS),
+  user: z.string().nullable(),
+  user_name: z.string(),
+  at: z.string(),
+});
+
+export function toFridgeActivity(data: unknown): FridgeActivity {
+  const row = activitySchema.parse(data);
+  return {
+    id: row.id,
+    itemId: row.item,
+    itemName: row.item_name,
+    unit: row.unit,
+    delta: row.delta,
+    quantityAfter: row.quantity_after,
+    reason: row.reason,
+    kind: row.kind,
+    userId: row.user,
+    userName: row.user_name,
+    at: row.at,
   };
 }
 
@@ -182,6 +228,13 @@ export const httpFridgeItemsApi: FridgeItemsApi = {
       );
       const data = z.object({ items: z.array(z.unknown()) }).parse(response.data);
       return data.items.map(toFridgeItem);
+    });
+  },
+  listActivity(fridgeId) {
+    return call(async () => {
+      const response = await apiClient.get(activityPath(fridgeId));
+      const data = z.object({ activity: z.array(z.unknown()) }).parse(response.data);
+      return data.activity.map(toFridgeActivity);
     });
   },
 };
