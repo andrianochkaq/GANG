@@ -8,6 +8,8 @@ export const APP_PATHS = {
   profile: '/profile',
   // Change the password, for email accounts (FC-607 links to it).
   profilePassword: '/profile/password',
+  // Links the account to Telegram (FC-612); notification settings open it.
+  profileTelegramLink: '/profile/telegram',
   shopping: '/shopping',
   fridges: '/fridges',
   fridge: '/fridge',

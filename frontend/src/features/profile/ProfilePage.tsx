@@ -8,11 +8,11 @@ import ProfilePageActions from './ProfilePageActions';
 import ProfilePageFeatures from './ProfilePageFeatures';
 import ProfilePageFridges from './ProfilePageFridges';
 import ProfilePageHeader from './ProfilePageHeader';
+import ProfilePageNotifications from './ProfilePageNotifications';
 
 // The Profile tab (boards Profile3 and DProfile). Sections: account, features
-// (water, calories, app colour), fridges, log out. Settings save at once;
-// a failed save shows one sentence and the control goes back.
-// Notifications have no backend setting yet, so that section is not shown.
+// (water, calories, app colour), notifications, fridges, log out. Settings
+// save at once; a failed save shows one sentence and the control goes back.
 export default function ProfilePage() {
   const { t } = useTranslation();
   const profile = useProfile().data;
@@ -51,6 +51,7 @@ export default function ProfilePage() {
           {t('profile.saveError')}
         </p>
       ) : null}
+      <ProfilePageNotifications />
       <ProfilePageFridges />
       <ProfilePageActions />
     </section>

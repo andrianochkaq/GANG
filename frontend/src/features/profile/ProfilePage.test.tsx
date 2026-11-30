@@ -37,6 +37,10 @@ vi.mock('../../api/water', async () => {
   const utils = await import('../water/waterTestUtils');
   return { waterApi: utils.delegatingWaterApi };
 });
+vi.mock('../../api/notifications', async () => {
+  const { createMockNotificationsApi } = await import('../../api/notificationsMock');
+  return { notificationsApi: createMockNotificationsApi(0) };
+});
 vi.mock('../../api/fridges', () => ({
   fridgesApi: {
     listFridges: async () => [
