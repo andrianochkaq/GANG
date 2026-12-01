@@ -14,6 +14,8 @@ const profileSchema = z.object({
   name: z.string().nullable().optional(),
   nickname: z.string().nullable().optional(),
   email: z.string().nullable().optional(),
+  phone: z.string().nullable().optional(),
+  is_telegram_linked: z.boolean().optional(),
   theme_color: z
     .string()
     .transform((value): ThemeId => (isThemeId(value) ? value : DEFAULT_THEME_ID)),
@@ -41,6 +43,12 @@ export function toProfile(data: unknown): Profile {
   if (parsed.email) {
     profile.email = parsed.email;
   }
+  if (parsed.phone) {
+    profile.phone = parsed.phone;
+  }
+  if (parsed.is_telegram_linked !== undefined) {
+    profile.isTelegramLinked = parsed.is_telegram_linked;
+  }
   if (parsed.gender === 'female' || parsed.gender === 'male') {
     profile.gender = parsed.gender;
   }
@@ -53,6 +61,16 @@ export function toProfile(data: unknown): Profile {
 // PATCH only sends the fields that changed, in the API's snake_case.
 export function toProfileRequestBody(patch: ProfilePatch): Record<string, unknown> {
   const body: Record<string, unknown> = {};
+  if (patch.name !== undefined) {
+    body.name = patch.name;
+  }
+  if (patch.nickname !== undefined) {
+    body.nickname = patch.nickname;
+  }
+  // null is "not set": the backend calls it "unset".
+  if (patch.gender !== undefined) {
+    body.gender = patch.gender ?? 'unset';
+  }
   if (patch.themeColor !== undefined) {
     body.theme_color = patch.themeColor;
   }

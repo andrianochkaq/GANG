@@ -25,6 +25,12 @@ const ICON_PATHS = {
       <path d="M3 7l9 6 9-6" />
     </>
   ),
+  edit: (
+    <>
+      <path d="M4 20h4l10-10-4-4L4 16z" />
+      <path d="M13 7l4 4" />
+    </>
+  ),
   home: (
     <>
       <path d="M3 11l9-7 9 7" />

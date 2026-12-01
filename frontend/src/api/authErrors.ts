@@ -15,6 +15,12 @@ export const KNOWN_AUTH_ERROR_CODES = [
   'phone_invalid',
   'reset_link_invalid',
   'login_request_expired',
+  // Linked logins on the Edit profile screen (FC-612).
+  'method_already_linked',
+  'method_not_linked',
+  'last_login_method',
+  'merge_forbidden',
+  'merge_token_invalid',
   'not_authenticated',
   'network',
   'unknown',

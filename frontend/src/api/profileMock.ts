@@ -34,6 +34,21 @@ function parseStoredProfile(text: string | null): Profile | null {
       if (typeof data.email === 'string') {
         stored.email = data.email;
       }
+      if (typeof data.name === 'string') {
+        stored.name = data.name;
+      }
+      if (typeof data.nickname === 'string') {
+        stored.nickname = data.nickname;
+      }
+      if (typeof data.phone === 'string') {
+        stored.phone = data.phone;
+      }
+      if (typeof data.isTelegramLinked === 'boolean') {
+        stored.isTelegramLinked = data.isTelegramLinked;
+      }
+      if (data.gender === 'female' || data.gender === 'male') {
+        stored.gender = data.gender;
+      }
       if (typeof data.caloriesEnabled === 'boolean') {
         stored.caloriesEnabled = data.caloriesEnabled;
       }
