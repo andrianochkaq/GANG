@@ -78,12 +78,22 @@ export default function ProfilePageFeatures({ savedThemeId, onError }: ProfilePa
             />
           </div>
           {calories.isEnabled ? (
-            <BaseSegmentedControl
-              label={t('profile.features.goalMode')}
-              options={goalModeOptions}
-              value={calories.mode}
-              onSelect={(mode) => updateCalories.mutate({ mode }, { onError })}
-            />
+            <>
+              <BaseSegmentedControl
+                label={t('profile.features.goalMode')}
+                options={goalModeOptions}
+                value={calories.mode}
+                onSelect={(mode) => updateCalories.mutate({ mode }, { onError })}
+              />
+              <Link to={APP_PATHS.calorieSettings} className="fc-listrow">
+                <span className="fc-listrow__main">
+                  <span className="fc-listrow__title">{t('profile.features.calorieSettings')}</span>
+                  <span className="fc-listrow__meta">
+                    {t('profile.features.calorieSettingsMeta')}
+                  </span>
+                </span>
+              </Link>
+            </>
           ) : null}
         </>
       ) : null}

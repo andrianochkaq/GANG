@@ -23,6 +23,7 @@ import NotFoundPage from '../features/placeholder/NotFoundPage';
 import EditProfilePage from '../features/profile/EditProfilePage';
 import ProfilePage from '../features/profile/ProfilePage';
 import PlaceholderPage from '../features/placeholder/PlaceholderPage';
+import CalorieSettings from '../features/calories/CalorieSettings';
 import CaloriesPage from '../features/calories/CaloriesPage';
 import ChefPage from '../features/chef/ChefPage';
 import ReceiptPage from '../features/receipts/ReceiptPage';
@@ -66,6 +67,7 @@ export const routes: RouteObject[] = [
                 path: APP_PATHS.calories,
                 element: <CaloriesPage />,
               },
+              { path: APP_PATHS.calorieSettings, element: <CalorieSettings /> },
               {
                 path: APP_PATHS.profile,
                 element: <ProfilePage />,
