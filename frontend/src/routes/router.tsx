@@ -19,6 +19,7 @@ import EditProductPage from '../features/fridge/EditProductPage';
 import FridgePage from '../features/fridge/FridgePage';
 import HomePage from '../features/home/HomePage';
 import FridgeSwitcher from '../features/fridges/FridgeSwitcher';
+import JoinPage from '../features/sharing/JoinPage';
 import NotFoundPage from '../features/placeholder/NotFoundPage';
 import EditProfilePage from '../features/profile/EditProfilePage';
 import ProfilePage from '../features/profile/ProfilePage';
@@ -49,6 +50,8 @@ export const routes: RouteObject[] = [
   {
     element: <ProtectedRoute />,
     children: [
+      // A guest who is logged out goes to /login and comes back to the link.
+      { path: '/join/:token', element: <JoinPage /> },
       {
         // Loads the profile and sends new accounts to the colour screen once.
         element: <ProfileGate />,
