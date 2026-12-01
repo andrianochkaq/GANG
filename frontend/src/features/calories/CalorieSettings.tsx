@@ -4,7 +4,7 @@ import { useCalorieSettings } from '../profile/useCalorieSettings';
 import CalorieSettingsForm from './CalorieSettingsForm';
 
 // Board CalSettings3 (mobile sub-screen; desktop uses the same column): the
-// goal mode (Вручну / За вагою і ціллю), the measurements and the goals, with
+// goal mode (manual or by weight and goal), the measurements and the goals, with
 // the calculated kcal and macros shown before saving. One accent action: save.
 export default function CalorieSettings() {
   const { t } = useTranslation();

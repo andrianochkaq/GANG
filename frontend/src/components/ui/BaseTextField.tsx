@@ -1,6 +1,6 @@
 type BaseTextFieldProps = {
   id: string;
-  // The visible label, with the unit («Вага, кг»).
+  // The visible label, with the unit after a comma.
   label: string;
   value: string;
   inputMode: 'numeric' | 'decimal';
