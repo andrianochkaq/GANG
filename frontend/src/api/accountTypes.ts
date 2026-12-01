@@ -19,10 +19,7 @@ export type TelegramLinkRequest = {
   pollIntervalMs: number;
 };
 
-export type TelegramLinkStatus =
-  | { status: 'pending' }
-  | { status: 'expired' }
-  | LinkResult;
+export type TelegramLinkStatus = { status: 'pending' } | { status: 'expired' } | LinkResult;
 
 // One contract for the real backend (FC-611) and the mock used with
 // VITE_AUTH_MOCK=true. Screens only talk to this interface.

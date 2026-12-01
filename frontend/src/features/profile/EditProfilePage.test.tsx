@@ -4,8 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import '../../i18n';
-import { MOCK_TAKEN_PHONE, createMockAccountApi } from '../../api/accountMock';
-import type { AccountApi } from '../../api/accountTypes';
+import { MOCK_TAKEN_PHONE } from '../../api/accountMock';
 import { MOCK_CODE } from '../../api/authMock';
 import { createMockProfileApi, resetProfileMock } from '../../api/profileMock';
 import type { ProfileApi, ProfilePatch } from '../../api/profileTypes';
@@ -14,7 +13,6 @@ import EditProfilePage from './EditProfilePage';
 
 const apis = vi.hoisted(() => ({
   profile: null as unknown as ProfileApi,
-  account: null as unknown as AccountApi,
 }));
 
 vi.mock('../../api/profile', () => ({
@@ -23,19 +21,10 @@ vi.mock('../../api/profile', () => ({
     updateProfile: (patch: ProfilePatch) => apis.profile.updateProfile(patch),
   },
 }));
-vi.mock('../../api/account', () => ({
-  accountApi: new Proxy(
-    {},
-    {
-      get:
-        (_target, key: string) =>
-        (...args: unknown[]) =>
-          (apis.account as unknown as Record<string, (...rest: unknown[]) => unknown>)[key](
-            ...args,
-          ),
-    },
-  ),
-}));
+vi.mock('../../api/account', async () => {
+  const { createMockAccountApi } = await import('../../api/accountMock');
+  return { accountApi: createMockAccountApi(0) };
+});
 vi.mock('../../api/auth', () => ({
   isAuthMockEnabled: () => true,
   authApi: { requestPasswordReset: vi.fn().mockResolvedValue(undefined) },
@@ -70,7 +59,6 @@ async function addPhone(number: string) {
 beforeEach(async () => {
   resetProfileMock();
   apis.profile = createMockProfileApi(0);
-  apis.account = createMockAccountApi(0);
   await apis.profile.updateProfile({ email: 'marta@example.com' });
   useUserStore.setState({ gender: null });
 });
@@ -122,7 +110,9 @@ describe('EditProfilePage', () => {
     renderEdit();
     await addPhone(MOCK_TAKEN_PHONE.replace('+380', ''));
     expect(await screen.findByText('Цей контакт уже є в іншому акаунті')).toBeTruthy();
-    expect(screen.getByText('Інший акаунт після цього буде видалено.', { exact: false })).toBeTruthy();
+    expect(
+      screen.getByText('Інший акаунт після цього буде видалено.', { exact: false }),
+    ).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Об’єднати акаунти' }));
     await waitFor(() => expect(screen.getByText(MOCK_TAKEN_PHONE)).toBeTruthy());
     expect(screen.queryByText('Цей контакт уже є в іншому акаунті')).toBeNull();

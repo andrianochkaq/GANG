@@ -1,12 +1,7 @@
 import { isAxiosError } from 'axios';
 import { z } from 'zod';
 
-import type {
-  AccountApi,
-  LinkResult,
-  MergeOffer,
-  TelegramLinkStatus,
-} from './accountTypes';
+import type { AccountApi, LinkResult, MergeOffer, TelegramLinkStatus } from './accountTypes';
 import { toAuthApiError } from './authErrors';
 import { apiClient } from './client';
 import { toProfile } from './profileHttp';
