@@ -6,9 +6,11 @@ export const APP_PATHS = {
   chef: '/chef',
   calories: '/calories',
   profile: '/profile',
+  // Name, nickname, gender and linked logins (FC-612).
+  profileEdit: '/profile/edit',
   // Change the password, for email accounts (FC-607 links to it).
   profilePassword: '/profile/password',
-  // Links the account to Telegram (FC-612); notification settings open it.
+  // Opens the linked logins on the Edit profile screen (FC-612).
   profileTelegramLink: '/profile/telegram',
   shopping: '/shopping',
   fridges: '/fridges',

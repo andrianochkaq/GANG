@@ -1,4 +1,4 @@
-import { createBrowserRouter } from 'react-router-dom';
+import { Navigate, createBrowserRouter } from 'react-router-dom';
 import type { RouteObject } from 'react-router-dom';
 
 import EmailVerifyPage from '../features/auth/EmailVerifyPage';
@@ -20,6 +20,7 @@ import FridgePage from '../features/fridge/FridgePage';
 import HomePage from '../features/home/HomePage';
 import FridgeSwitcher from '../features/fridges/FridgeSwitcher';
 import NotFoundPage from '../features/placeholder/NotFoundPage';
+import EditProfilePage from '../features/profile/EditProfilePage';
 import ProfilePage from '../features/profile/ProfilePage';
 import PlaceholderPage from '../features/placeholder/PlaceholderPage';
 import CaloriesPage from '../features/calories/CaloriesPage';
@@ -69,13 +70,14 @@ export const routes: RouteObject[] = [
                 path: APP_PATHS.profile,
                 element: <ProfilePage />,
               },
+              { path: APP_PATHS.profileEdit, element: <EditProfilePage /> },
               {
                 path: APP_PATHS.profilePassword,
-                element: <PlaceholderPage titleKey="profile.password.title" />,
+                element: <Navigate to={APP_PATHS.profileEdit} replace />,
               },
               {
                 path: APP_PATHS.profileTelegramLink,
-                element: <PlaceholderPage titleKey="profile.notifications.telegramLinkTitle" />,
+                element: <Navigate to={APP_PATHS.profileEdit} replace />,
               },
               {
                 path: APP_PATHS.shopping,

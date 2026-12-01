@@ -11,6 +11,10 @@ export type Profile = {
   // Only accounts that signed up or linked an email have one; the profile
   // shows the change-password row for them alone.
   email?: string;
+  // Linked phone (E.164) and Telegram; the Edit profile screen lists them
+  // next to the email as the ways to sign in.
+  phone?: string;
+  isTelegramLinked?: boolean;
   themeColor: ThemeId;
   isOnboardingDone: boolean;
   // USER_PROFILE.calories_enabled (architecture.md). /api/me/ does not send
