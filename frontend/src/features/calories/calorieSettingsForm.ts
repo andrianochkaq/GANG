@@ -57,10 +57,7 @@ export function createFormState(settings: CalorieSettings): CalorieSettingsFormS
 }
 
 // A whole number inside the range, or null.
-export function parseWholeNumber(
-  text: string,
-  range: { min: number; max: number },
-): number | null {
+export function parseWholeNumber(text: string, range: { min: number; max: number }): number | null {
   const trimmed = text.trim();
   if (!WHOLE_NUMBER_PATTERN.test(trimmed)) {
     return null;
