@@ -1,3 +1,4 @@
+import i18n from '../i18n';
 import { InviteUnavailableError } from './invitesTypes';
 import type { InviteInfo, InviteUnavailableReason, InvitesApi } from './invitesTypes';
 
@@ -38,8 +39,8 @@ export function createMockInvitesApi(delayMs = RESPONSE_DELAY_MS): InvitesApi {
       await wait(delayMs);
       checkToken(token);
       return {
-        fridgeName: 'Дача',
-        invitedBy: 'Олена',
+        fridgeName: i18n.t('join.mockFridgeName'),
+        invitedBy: i18n.t('join.mockOwnerName'),
         membershipStatus: statuses[token] ?? (token === 'approved' ? 'active' : null),
       };
     },
