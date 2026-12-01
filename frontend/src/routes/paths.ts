@@ -28,6 +28,11 @@ export const APP_PATHS = {
   health: '/health',
 } as const;
 
+// Join by invitation link (FC-703); the token is the one from the link.
+export function joinPath(token: string): string {
+  return `/join/${encodeURIComponent(token)}`;
+}
+
 export function fridgeItemPath(itemId: string): string {
   return `/fridge/items/${encodeURIComponent(itemId)}`;
 }
