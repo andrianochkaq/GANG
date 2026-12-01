@@ -5,6 +5,8 @@ export const APP_PATHS = {
   home: '/',
   chef: '/chef',
   calories: '/calories',
+  // Goal mode, measurements and goals of the calorie tracker (FC-613).
+  calorieSettings: '/calories/settings',
   profile: '/profile',
   // Name, nickname, gender and linked logins (FC-612).
   profileEdit: '/profile/edit',
