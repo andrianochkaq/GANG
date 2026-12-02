@@ -15,12 +15,7 @@ import RecipeDetailIngredient from './RecipeDetailIngredient';
 import RecipeLogMealSheet from './RecipeLogMealSheet';
 import { getAvailability, getMissingNames, toMissingShoppingItems } from './recipeAvailability';
 import { recipeMetaText } from './recipeFormat';
-import {
-  useAvailability,
-  useDeleteRecipe,
-  useRecipe,
-  useRequestRecipePhoto,
-} from './useRecipes';
+import { useAvailability, useDeleteRecipe, useRecipe, useRequestRecipePhoto } from './useRecipes';
 
 type Sheet = 'missing' | 'cooked' | 'meal' | 'delete' | null;
 
