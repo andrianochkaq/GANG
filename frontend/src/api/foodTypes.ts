@@ -59,12 +59,25 @@ type NewFoodEntryBase = {
   amountG: number;
 };
 
+// A recipe of the Recipe Journal (FC-804): the backend counts the calories
+// from its catalog ingredients, so only the servings are sent.
+export type NewFoodRecipeEntry = {
+  day: string;
+  meal: FoodMeal;
+  recipe: string;
+  servings: number;
+};
+
 // A product of the catalog brings its own values; a custom name needs the
 // calories per 100 g.
 export type NewFoodEntry =
   | (NewFoodEntryBase & { catalogProduct: string })
-  | (NewFoodEntryBase & { name: string; kcalPer100g: number });
+  | (NewFoodEntryBase & { name: string; kcalPer100g: number })
+  | NewFoodRecipeEntry;
 
+// FoodLogCreateSerializer.servings on the backend: one decimal place.
+export const MIN_RECIPE_SERVINGS = 0.1;
+export const MAX_RECIPE_SERVINGS = 100;
 // FoodLogCreateSerializer.amount_g on the backend.
 export const MIN_FOOD_AMOUNT_G = 0.1;
 export const MAX_FOOD_AMOUNT_G = 10000;

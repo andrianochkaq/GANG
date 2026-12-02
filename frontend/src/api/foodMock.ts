@@ -74,6 +74,24 @@ export function createMockFoodApi(
     },
     async addEntry(newEntry: NewFoodEntry) {
       await wait(delayMs);
+      if ('recipe' in newEntry) {
+        // The mock cannot count a recipe; the real backend does (FC-804).
+        const recipeEntry: FoodEntry = {
+          id: `mock-food-${nextId}`,
+          day: newEntry.day,
+          meal: newEntry.meal,
+          name: 'Recipe',
+          amountG: newEntry.servings * 100,
+          kcal: newEntry.servings * MOCK_CATALOG_PER_100G.kcal,
+          proteinG: 0,
+          fatG: 0,
+          carbsG: 0,
+          isApproximate: true,
+        };
+        nextId += 1;
+        entries = [...entries, recipeEntry];
+        return recipeEntry;
+      }
       const factor = newEntry.amountG / 100;
       const per100g =
         'catalogProduct' in newEntry

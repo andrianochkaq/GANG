@@ -127,6 +127,14 @@ function roundToTenth(value: number): number {
 }
 
 export function toFoodEntryBody(entry: NewFoodEntry): Record<string, unknown> {
+  if ('recipe' in entry) {
+    return {
+      day: entry.day,
+      meal: entry.meal,
+      recipe: entry.recipe,
+      servings: roundToTenth(entry.servings),
+    };
+  }
   const body = { day: entry.day, meal: entry.meal, amount_g: roundToTenth(entry.amountG) };
   if ('catalogProduct' in entry) {
     return { ...body, catalog_product: entry.catalogProduct };
