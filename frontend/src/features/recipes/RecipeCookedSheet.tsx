@@ -17,8 +17,8 @@ type RecipeCookedSheetProps = {
   onClose: () => void;
 };
 
-// «Я приготувала»: shows what the recipe takes out of the current fridge
-// and writes it off (the same write-off as «Did you cook this?» in the
+// The cooked action: shows what the recipe takes out of the current fridge
+// and writes it off (the same write-off as "Did you cook this?" in the
 // chat, reason `recipe`). Skipping it leaves the fridge as it is.
 export default function RecipeCookedSheet({
   recipe,

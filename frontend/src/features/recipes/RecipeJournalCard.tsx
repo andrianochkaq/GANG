@@ -8,13 +8,13 @@ import { recipeMetaText } from './recipeFormat';
 
 type RecipeJournalCardProps = {
   recipe: RecipeSummary;
-  // «Усі продукти є вдома» or «Бракує: …»; empty while it is not known.
+  // "All products in stock" or the missing names; empty while it is not known.
   availability: string;
   hasMissing: boolean;
 };
 
 // A recipe of the journal list: photo, title with the source badge, meta
-// «1 порція · 15 хв · 320 ккал» and the availability line (board Recipes).
+// (servings, minutes, calories) and the availability line (board Recipes).
 export default function RecipeJournalCard({
   recipe,
   availability,

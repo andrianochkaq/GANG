@@ -16,7 +16,7 @@ export type RecipeSummary = {
   minutes: number | null;
   // Empty when there is no photo yet.
   photoUrl: string;
-  // True for a picture the model made: the app labels it «Згенеровано AI».
+  // True for a picture the model made: the app labels it as AI-generated.
   isPhotoAiGenerated: boolean;
   photoStatus: RecipePhotoStatus;
   // The sentence for `failed` and `limit_reached`; empty otherwise.
@@ -28,7 +28,7 @@ export type RecipeSummary = {
   createdAt: string;
 };
 
-// The amount and the unit come together or not at all («сіль за смаком»).
+// The amount and the unit come together or not at all ("salt to taste").
 export type RecipeIngredient = {
   name: string;
   catalogProduct: string | null;

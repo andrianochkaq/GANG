@@ -25,7 +25,7 @@ export function getDefaultMeal(now: Date): FoodMeal {
   return 'snack';
 }
 
-// «Записати як прийом їжі»: adds one serving of the recipe to today's
+// Log as a meal: adds one serving of the recipe to today's
 // calorie tracker, in the meal the person picks.
 export default function RecipeLogMealSheet({ recipe, onDone, onClose }: RecipeLogMealSheetProps) {
   const { t } = useTranslation();

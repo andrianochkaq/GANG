@@ -131,7 +131,7 @@ export function useRequestRecipePhoto() {
 
 type LogMealVariables = { recipeId: string; meal: FoodMeal; servings: number };
 
-// «Записати як прийом їжі»: the servings go to today's calorie tracker; the
+// Log as a meal: the servings go to today's calorie tracker; the
 // backend counts the calories from the recipe (FC-804).
 export function useLogRecipeMeal() {
   const queryClient = useQueryClient();

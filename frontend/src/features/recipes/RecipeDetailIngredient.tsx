@@ -10,7 +10,7 @@ type RecipeDetailIngredientProps = {
 };
 
 // One ingredient of the detail: name, amount, and where it stands against
-// the current fridge, always in words («є вдома», «замало», «немає»).
+// the current fridge, always in words (in stock, too little, missing).
 export default function RecipeDetailIngredient({ row, hasStatus }: RecipeDetailIngredientProps) {
   const { t } = useTranslation();
   const { ingredient, status } = row;

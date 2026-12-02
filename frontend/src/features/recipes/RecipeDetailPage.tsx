@@ -21,7 +21,7 @@ type Sheet = 'missing' | 'cooked' | 'meal' | 'delete' | null;
 
 // One recipe of the journal: photo, meta, the ingredients marked against
 // the current fridge, the steps and the actions. The one accent button is
-// «Я приготувала»; adding the missing items, logging a meal and deleting
+// the cooked button; adding the missing items, logging a meal and deleting
 // are quieter (sub-screen frame, board Recipes).
 export default function RecipeDetailPage() {
   const { t } = useTranslation();

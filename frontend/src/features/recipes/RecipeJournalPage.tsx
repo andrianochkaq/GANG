@@ -16,7 +16,7 @@ const TABS = ['all', 'chef', 'own'] as const;
 type Tab = (typeof TABS)[number];
 
 // The Recipe Journal (boards Recipes and DRecipes): back, title with the
-// count and the accent «+», the tabs Усі / Від AI-кухаря / Власні, a search
+// count and the accent «+», the tabs all / from the AI Chef / own, a search
 // field, the recipe cards and a tip about the shopping list.
 export default function RecipeJournalPage() {
   const { t } = useTranslation();

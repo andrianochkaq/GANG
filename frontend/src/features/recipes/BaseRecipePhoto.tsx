@@ -10,7 +10,7 @@ type BaseRecipePhotoProps = {
 };
 
 // The photo of a recipe card (RecipeCard.md). A picture made by the model
-// carries the small «Згенеровано AI» mark; while one is being made a soft
+// carries the small AI-generated mark; while one is being made a soft
 // placeholder says so in words; with no photo the neutral tile stays.
 export default function BaseRecipePhoto({ photoUrl, isAiGenerated, status }: BaseRecipePhotoProps) {
   const { t } = useTranslation();

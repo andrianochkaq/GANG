@@ -27,7 +27,7 @@ function getShortfall(ingredient: RecipeIngredient, item: FridgeItem): number | 
   return Math.max(0, Math.round((ingredient.quantity - have) * 1000) / 1000);
 }
 
-// Nothing is guessed: a pack of rice and «200 г» cannot be compared, so
+// Nothing is guessed: a pack of rice and "200 g" cannot be compared, so
 // such an ingredient counts as available when the fridge has it at all.
 export function getAvailability(
   ingredients: readonly RecipeIngredient[],
