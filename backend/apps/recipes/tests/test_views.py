@@ -1,4 +1,5 @@
 import uuid
+from decimal import Decimal
 
 import pytest
 from rest_framework.test import APIClient
@@ -158,6 +159,41 @@ def test_a_recipe_is_shown_with_everything_in_it(owner):
     assert response.status_code == 200
     assert response.json()["ingredients"][0]["name"] == "Буряк"
     assert response.json()["steps"][0]["text"] == "Варіть."
+
+
+# --- calories of a serving ---
+
+
+def test_a_serving_shows_its_calories_from_catalog_ingredients(owner):
+    product = make_catalog_product(make_category())
+    recipe = create_recipe(
+        owner,
+        title="Салат",
+        servings=2,
+        ingredients=[
+            {
+                "name": product.name,
+                "catalog_product": product,
+                "quantity": Decimal("200"),
+                "unit": "g",
+            }
+        ],
+    )
+    expected = (Decimal(product.kcal_per_100g) * 2 / 2).quantize(Decimal("0.1"))
+
+    detail = client_for(owner).get(detail_url(recipe)).json()
+    listed = client_for(owner).get(LIST_URL).json()["results"][0]
+
+    assert Decimal(detail["kcal_per_serving"]) == expected
+    assert Decimal(listed["kcal_per_serving"]) == expected
+
+
+def test_a_recipe_without_catalog_ingredients_has_no_calories(owner):
+    recipe = make_recipe(owner, ingredients=["Сіль"])
+
+    response = client_for(owner).get(detail_url(recipe))
+
+    assert response.json()["kcal_per_serving"] is None
 
 
 # --- only the owner ---

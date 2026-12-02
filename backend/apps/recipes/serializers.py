@@ -1,5 +1,8 @@
 """Serializers of the recipes API."""
 
+from decimal import Decimal
+
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from .models import (
@@ -9,10 +12,12 @@ from .models import (
     RecipeSource,
     RecipeStep,
 )
+from .services.nutrition import calculate_recipe_nutrition
 
 MAX_INGREDIENTS = 50
 MAX_STEPS = 50
 MAX_SEARCH_LENGTH = 120
+MIN_COUNTED_GRAMS = Decimal("0.1")
 
 
 class RecipeIngredientSerializer(serializers.ModelSerializer):
@@ -68,7 +73,28 @@ class RecipePhotoFieldsMixin(serializers.Serializer):
         return RECIPE_PHOTO_MESSAGES.get(recipe.photo_status, "")
 
 
-class RecipeSerializer(RecipePhotoFieldsMixin, serializers.ModelSerializer):
+class RecipeNutritionFieldsMixin(serializers.Serializer):
+    """Calories of one serving, worked out from the catalog ingredients.
+
+    ``kcal_per_serving`` is empty when no ingredient could be counted, so
+    the app shows no number instead of a made-up one.
+    """
+
+    kcal_per_serving = serializers.SerializerMethodField()
+
+    @extend_schema_field(
+        serializers.DecimalField(max_digits=7, decimal_places=1, allow_null=True)
+    )
+    def get_kcal_per_serving(self, recipe):
+        nutrition = calculate_recipe_nutrition(recipe)
+        if nutrition.grams < MIN_COUNTED_GRAMS:
+            return None
+        return nutrition.kcal
+
+
+class RecipeSerializer(
+    RecipePhotoFieldsMixin, RecipeNutritionFieldsMixin, serializers.ModelSerializer
+):
     """A whole recipe as the client sees it."""
 
     ingredients = RecipeIngredientSerializer(many=True, read_only=True)
@@ -86,6 +112,7 @@ class RecipeSerializer(RecipePhotoFieldsMixin, serializers.ModelSerializer):
             "photo_is_ai_generated",
             "photo_status",
             "photo_message",
+            "kcal_per_serving",
             "source",
             "ingredients",
             "steps",
@@ -95,7 +122,9 @@ class RecipeSerializer(RecipePhotoFieldsMixin, serializers.ModelSerializer):
         read_only_fields = fields
 
 
-class RecipeListSerializer(RecipePhotoFieldsMixin, serializers.ModelSerializer):
+class RecipeListSerializer(
+    RecipePhotoFieldsMixin, RecipeNutritionFieldsMixin, serializers.ModelSerializer
+):
     """A recipe in a list: the card, without ingredients and steps."""
 
     class Meta:
@@ -109,6 +138,7 @@ class RecipeListSerializer(RecipePhotoFieldsMixin, serializers.ModelSerializer):
             "photo_is_ai_generated",
             "photo_status",
             "photo_message",
+            "kcal_per_serving",
             "source",
             "created_at",
         ]

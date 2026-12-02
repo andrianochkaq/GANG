@@ -53,6 +53,14 @@ export default function ProfilePage() {
       ) : null}
       <ProfilePageNotifications />
       <ProfilePageFridges />
+      <div className="fc-list">
+        <Link to={APP_PATHS.recipes} className="fc-listrow">
+          <span className="fc-listrow__main">
+            <span className="fc-listrow__title">{t('recipes.journal.title')}</span>
+            <span className="fc-listrow__meta">{t('recipes.journal.profileMeta')}</span>
+          </span>
+        </Link>
+      </div>
       <ProfilePageActions />
     </section>
   );

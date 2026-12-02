@@ -23,6 +23,8 @@ export const APP_PATHS = {
   // Who changed what in the fridge, the last 50 changes (FC-707).
   fridgeActivity: '/fridge/activity',
   recipes: '/recipes',
+  // A new recipe of the Recipe Journal (FC-803).
+  recipeNew: '/recipes/new',
   // Water balance (FC-609).
   water: '/water',
   health: '/health',
@@ -35,4 +37,13 @@ export function joinPath(token: string): string {
 
 export function fridgeItemPath(itemId: string): string {
   return `/fridge/items/${encodeURIComponent(itemId)}`;
+}
+
+// One recipe of the journal, and its editor (FC-803).
+export function recipePagePath(recipeId: string): string {
+  return `/recipes/${encodeURIComponent(recipeId)}`;
+}
+
+export function recipeEditPath(recipeId: string): string {
+  return `${recipePagePath(recipeId)}/edit`;
 }

@@ -885,3 +885,44 @@ button { cursor: pointer; }
 .fc-stepper--lg input[aria-invalid="true"] { border: 2px solid var(--danger); }
 .fc-stepper--lg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .fc-writeoff { gap: var(--space-14); max-height: 90vh; overflow-y: auto; }
+
+/* Recipe Journal (FC-803, boards Recipes and DRecipes): cards with a photo,
+   the detail with the fridge availability per ingredient, the editor. */
+.fc-iconbtn--accent { background: var(--accent); color: var(--on-accent); }
+.fc-banner--warning { background: var(--status-soon-bg); color: var(--warning-text); }
+.fc-banner--warning svg { stroke: var(--status-soon-fg); }
+.fc-recipephoto { position: relative; box-sizing: border-box; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--radius-lg); background: var(--neutral-tile);
+  display: flex; align-items: center; justify-content: center; color: var(--text-subtle); font-size: 13px; }
+.fc-recipephoto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fc-recipephoto svg { width: 32px; height: 32px; }
+.fc-recipephoto__status { display: flex; align-items: center; gap: var(--space-8); padding: 0 var(--space-12); text-align: center; font-weight: 600; }
+.fc-recipephoto--pending { background: var(--soft); }
+.fc-recipephoto__mark { position: absolute; left: var(--space-8); bottom: var(--space-8); background: var(--surface); color: var(--text); }
+.fc-recipegrid { display: flex; flex-direction: column; gap: var(--space-12); }
+.fc-recipecard { color: var(--text); text-decoration: none; }
+.fc-recipecard:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fc-recipecard__meta { margin: 0; font-size: 13px; color: var(--text-muted); }
+.fc-recipecard__home { margin: 0; font-size: 14px; font-weight: 600; color: var(--ink); }
+.fc-recipecard__home--missing { color: var(--status-soon-fg); }
+.fc-recipedetail__text { margin: 0; font-size: 15px; line-height: 1.45; color: var(--text-secondary); white-space: pre-line; }
+.fc-recipedetail__section { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 18px; }
+.fc-recipedetail__ingredient { display: flex; align-items: center; gap: var(--space-8); min-height: var(--size-control-md); font-size: 15px; }
+.fc-recipedetail__name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.fc-recipedetail__amount { font-weight: 600; white-space: nowrap; }
+.fc-recipedetail__steps { margin: 0; padding-left: var(--space-20); display: flex; flex-direction: column; gap: var(--space-10); font-size: 15px; line-height: 1.45; }
+.fc-recipedetail__done { margin: 0; font-size: 14px; font-weight: 600; color: var(--ink); }
+.fc-recipeeditor__row { display: flex; flex-direction: column; gap: var(--space-8); padding-bottom: var(--space-12); border-bottom: 1px solid var(--divider); }
+.fc-recipeeditor__row:last-child { border-bottom: none; padding-bottom: 0; }
+.fc-recipeeditor__tools { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-4); }
+.fc-recipeeditor__step { display: flex; align-items: flex-start; gap: var(--space-8); }
+.fc-recipeeditor__number { width: var(--size-control-sm); height: var(--size-control-md); display: flex; align-items: center; justify-content: center; font-weight: 600; color: var(--text-muted); }
+.fc-recipeeditor__text { box-sizing: border-box; width: 100%; min-height: 88px; padding: var(--space-12) var(--space-16); border: 1px solid var(--border-input); border-radius: var(--radius-md); background: var(--surface); font: inherit; font-size: 16px; color: var(--text); resize: vertical; }
+.fc-recipeeditor__text:focus { outline: none; border: 2px solid var(--accent); padding: calc(var(--space-12) - 1px) calc(var(--space-16) - 1px); }
+.fc-recipeeditor__text[aria-invalid="true"] { border: 2px solid var(--danger); }
+.fc-recipeeditor__section { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 18px; }
+@media (min-width: 1024px) {
+  .fc-recipegrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-16); }
+  .fc-subscreen.fc-recipedetail, .fc-subscreen.fc-recipeeditor { max-width: 720px; margin: 0; }
+}
+.fc-recipeeditor__up svg { transform: rotate(180deg); }
+.fc-recipeeditor__row .fc-iconbtn:disabled { color: var(--text-subtle); cursor: default; }

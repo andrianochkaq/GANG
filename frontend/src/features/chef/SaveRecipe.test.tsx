@@ -142,6 +142,10 @@ describe('recipes API mapping', () => {
       servings: 2,
       minutes: 20,
       photoUrl: '',
+      isPhotoAiGenerated: false,
+      photoStatus: 'pending',
+      photoMessage: '',
+      kcalPerServing: null,
       source: 'chef',
       createdAt: '2026-11-30T10:00:00Z',
     });

@@ -23,11 +23,13 @@ import JoinPage from '../features/sharing/JoinPage';
 import NotFoundPage from '../features/placeholder/NotFoundPage';
 import EditProfilePage from '../features/profile/EditProfilePage';
 import ProfilePage from '../features/profile/ProfilePage';
-import PlaceholderPage from '../features/placeholder/PlaceholderPage';
 import CalorieSettings from '../features/calories/CalorieSettings';
 import CaloriesPage from '../features/calories/CaloriesPage';
 import ChefPage from '../features/chef/ChefPage';
 import ReceiptPage from '../features/receipts/ReceiptPage';
+import RecipeDetailPage from '../features/recipes/RecipeDetailPage';
+import RecipeEditorPage from '../features/recipes/RecipeEditorPage';
+import RecipeJournalPage from '../features/recipes/RecipeJournalPage';
 import ShoppingPage from '../features/shopping/ShoppingPage';
 import WaterPage from '../features/water/WaterPage';
 import { APP_PATHS } from './paths';
@@ -97,10 +99,10 @@ export const routes: RouteObject[] = [
                 path: APP_PATHS.fridges,
                 element: <FridgeSwitcher />,
               },
-              {
-                path: APP_PATHS.recipes,
-                element: <PlaceholderPage titleKey="shell.placeholder.recipes" />,
-              },
+              { path: APP_PATHS.recipes, element: <RecipeJournalPage /> },
+              { path: APP_PATHS.recipeNew, element: <RecipeEditorPage /> },
+              { path: `${APP_PATHS.recipes}/:recipeId`, element: <RecipeDetailPage /> },
+              { path: `${APP_PATHS.recipes}/:recipeId/edit`, element: <RecipeEditorPage /> },
               { path: APP_PATHS.water, element: <WaterPage /> },
               // The backend check from FC-003, kept for local setup; not in the nav.
               { path: APP_PATHS.health, element: <HealthStatusPage /> },

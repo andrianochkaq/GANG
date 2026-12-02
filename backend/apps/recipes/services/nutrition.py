@@ -46,7 +46,7 @@ def calculate_recipe_nutrition(recipe, servings=Decimal(1)):
     servings = Decimal(servings)
     totals = {"grams": ZERO, "kcal": ZERO, "protein": ZERO, "fat": ZERO, "carbs": ZERO}
     unknown_names = []
-    ingredients = recipe.ingredients.select_related("catalog_product")
+    ingredients = _get_ingredients(recipe)
     for ingredient in ingredients:
         grams = _get_ingredient_grams(ingredient)
         if grams is None:
@@ -69,6 +69,17 @@ def calculate_recipe_nutrition(recipe, servings=Decimal(1)):
         is_approximate=bool(unknown_names),
         unknown_ingredients=tuple(unknown_names),
     )
+
+
+def _get_ingredients(recipe):
+    """The ingredients with their catalog products.
+
+    A list that prefetched them (with their catalog products) is used as it
+    is, so a page of recipes needs no query for each recipe.
+    """
+    if "ingredients" in getattr(recipe, "_prefetched_objects_cache", {}):
+        return recipe.ingredients.all()
+    return recipe.ingredients.select_related("catalog_product")
 
 
 def _get_ingredient_grams(ingredient):
