@@ -5,7 +5,7 @@ signed-in users and shows only their own recipes; somebody else's recipe
 is 404.
 """
 
-from django.db.models import Exists, OuterRef, Q
+from django.db.models import Exists, OuterRef, Prefetch, Q
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
 from rest_framework.decorators import action
@@ -43,6 +43,18 @@ from .services import (
 )
 
 
+def _prefetch_ingredients():
+    """The ingredients with their catalog products, read in one query.
+
+    The serializers count calories from them, so each recipe of a page needs
+    no query of its own.
+    """
+    return Prefetch(
+        "ingredients",
+        queryset=RecipeIngredient.objects.select_related("catalog_product"),
+    )
+
+
 class RecipeViewSet(GenericViewSet):
     serializer_class = RecipeSerializer
     pagination_class = RecipeCursorPagination
@@ -74,7 +86,7 @@ class RecipeViewSet(GenericViewSet):
         query = RecipeQuerySerializer(data=request.query_params)
         if not query.is_valid():
             return build_validation_error_response(query)
-        recipes = self.get_queryset()
+        recipes = self.get_queryset().prefetch_related(_prefetch_ingredients())
         search = query.validated_data.get("search", "").strip()
         if search:
             has_ingredient = RecipeIngredient.objects.filter(
@@ -212,7 +224,7 @@ class RecipeViewSet(GenericViewSet):
     def _build_data(self, recipe_id):
         recipe = (
             self.get_queryset()
-            .prefetch_related("ingredients", "steps")
+            .prefetch_related(_prefetch_ingredients(), "steps")
             .get(pk=recipe_id)
         )
         return RecipeSerializer(recipe).data
