@@ -15,6 +15,8 @@ type ProductSearchProps = {
   onSelect: (suggestion: ProductSuggestion) => void;
   // Enter with no suggestion chosen: open the add form with the typed name.
   onSubmit: (text: string) => void;
+  // Every change of the typed text, for lists that follow it (FC-806).
+  onTextChange?: (text: string) => void;
 };
 
 const NO_OPTION = -1;
@@ -38,6 +40,7 @@ export default function ProductSearch({
   placeholder,
   onSelect,
   onSubmit,
+  onTextChange,
 }: ProductSearchProps) {
   const { t } = useTranslation();
   const inputId = useId();
@@ -64,6 +67,7 @@ export default function ProductSearch({
 
   function reset() {
     setText('');
+    onTextChange?.('');
     setIsOpen(false);
     setActiveIndex(NO_OPTION);
   }
@@ -75,6 +79,7 @@ export default function ProductSearch({
 
   function handleChange(value: string) {
     setText(value);
+    onTextChange?.(value);
     setIsOpen(true);
     setActiveIndex(NO_OPTION);
   }

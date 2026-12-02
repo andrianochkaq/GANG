@@ -19,6 +19,11 @@ vi.mock('../../api/food', async () => {
   return { foodApi: delegatingFoodApi };
 });
 
+// No saved recipes: the add-food sheet lists none (FC-806).
+vi.mock('../../api/recipes', () => ({
+  recipesApi: { listRecipes: () => Promise.resolve([]) },
+}));
+
 vi.mock('../../api/fridgeItems', () => ({
   fridgeItemsApi: {
     listItems: () => Promise.resolve(fridgeState.items),
