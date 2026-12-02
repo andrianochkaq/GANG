@@ -33,4 +33,12 @@ export interface AccountApi {
   removeLoginMethod(method: LoginMethod): Promise<Profile>;
   // The password is only needed for a merged email login that has none yet.
   mergeAccounts(mergeToken: string, password?: string): Promise<Profile>;
+  // Everything stored about the person, as the JSON of the file they keep
+  // (GET /api/me/export/, FC-907).
+  exportData(): Promise<unknown>;
+  // Sends a fresh code that confirms deleting the account to a linked
+  // email, phone or Telegram (POST /api/me/deletion/code/).
+  requestDeletionCode(method: LoginMethod): Promise<void>;
+  // Deletes the account for good with that code (POST /api/me/deletion/).
+  deleteAccount(method: LoginMethod, code: string): Promise<void>;
 }

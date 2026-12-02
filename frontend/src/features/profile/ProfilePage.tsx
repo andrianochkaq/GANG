@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 
 import { APP_PATHS } from '../../routes/paths';
 import { useProfile } from '../onboarding/useProfile';
+import DangerZone from './DangerZone';
 import ProfilePageActions from './ProfilePageActions';
 import ProfilePageFeatures from './ProfilePageFeatures';
 import ProfilePageFridges from './ProfilePageFridges';
@@ -11,7 +12,8 @@ import ProfilePageHeader from './ProfilePageHeader';
 import ProfilePageNotifications from './ProfilePageNotifications';
 
 // The Profile tab (boards Profile3 and DProfile). Sections: account, features
-// (water, calories, app colour), notifications, fridges, log out. Settings
+// (water, calories, app colour), notifications, fridges, log out, and at the
+// bottom the data download and account deletion (FC-910). Settings
 // save at once; a failed save shows one sentence and the control goes back.
 export default function ProfilePage() {
   const { t } = useTranslation();
@@ -62,6 +64,7 @@ export default function ProfilePage() {
         </Link>
       </div>
       <ProfilePageActions />
+      <DangerZone profile={profile} />
     </section>
   );
 }

@@ -39,6 +39,13 @@ function checkCode(code: string): void {
   }
 }
 
+function hasMethod(profile: Profile, method: LoginMethod): boolean {
+  if (method === 'email') {
+    return Boolean(profile.email);
+  }
+  return method === 'phone' ? Boolean(profile.phone) : Boolean(profile.isTelegramLinked);
+}
+
 function countMethods(profile: Profile): number {
   return [profile.email, profile.phone, profile.isTelegramLinked].filter(Boolean).length;
 }
@@ -146,6 +153,26 @@ export function createMockAccountApi(delayMs = RESPONSE_DELAY_MS): AccountApi {
         throw new AuthApiError('last_login_method', { status: 409 });
       }
       return profileApi.updateProfile(toContactPatch(method, undefined));
+    },
+    async exportData() {
+      await wait(delayMs);
+      const profile = await profileApi.getProfile();
+      return { profile, recipes: [], food_logs: [], water_logs: [], fridges: [] };
+    },
+    async requestDeletionCode(method) {
+      await wait(delayMs);
+      const profile = await profileApi.getProfile();
+      if (!hasMethod(profile, method)) {
+        throw new AuthApiError('method_not_linked', { status: 409 });
+      }
+    },
+    async deleteAccount(method, code) {
+      await wait(delayMs);
+      const profile = await profileApi.getProfile();
+      if (!hasMethod(profile, method)) {
+        throw new AuthApiError('method_not_linked', { status: 409 });
+      }
+      checkCode(code);
     },
     async mergeAccounts(mergeToken) {
       await wait(delayMs);
