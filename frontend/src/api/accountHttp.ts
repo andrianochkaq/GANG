@@ -8,6 +8,9 @@ import { toProfile } from './profileHttp';
 
 export const LOGIN_METHODS_PATH = '/api/me/login-methods';
 export const MERGE_PATH = '/api/me/merge/';
+export const EXPORT_PATH = '/api/me/export/';
+export const DELETION_CODE_PATH = '/api/me/deletion/code/';
+export const DELETION_PATH = '/api/me/deletion/';
 
 const HTTP_CONFLICT = 409;
 const HTTP_GONE = 410;
@@ -129,5 +132,19 @@ export const httpAccountApi: AccountApi = {
     } catch (error) {
       throw toAuthApiError(error);
     }
+  },
+  async exportData() {
+    try {
+      const response = await apiClient.get(EXPORT_PATH);
+      return response.data;
+    } catch (error) {
+      throw toAuthApiError(error);
+    }
+  },
+  requestDeletionCode(method) {
+    return postWithoutResult(DELETION_CODE_PATH, { method });
+  },
+  deleteAccount(method, code) {
+    return postWithoutResult(DELETION_PATH, { method, code });
   },
 };

@@ -1,7 +1,14 @@
 import { AxiosError } from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { LOGIN_METHODS_PATH, MERGE_PATH, httpAccountApi } from './accountHttp';
+import {
+  DELETION_CODE_PATH,
+  DELETION_PATH,
+  EXPORT_PATH,
+  LOGIN_METHODS_PATH,
+  MERGE_PATH,
+  httpAccountApi,
+} from './accountHttp';
 import { apiClient } from './client';
 import { toProfileRequestBody } from './profileHttp';
 
@@ -122,5 +129,34 @@ describe('toProfileRequestBody for the edit screen', () => {
       gender: 'female',
     });
     expect(toProfileRequestBody({ gender: null })).toEqual({ gender: 'unset' });
+  });
+
+  it('downloads the export as it comes', async () => {
+    const data = { profile: { id: 'u1' }, recipes: [] };
+    mockedGet.mockResolvedValue({ data });
+
+    await expect(httpAccountApi.exportData()).resolves.toEqual(data);
+    expect(mockedGet).toHaveBeenCalledWith(EXPORT_PATH);
+  });
+
+  it('asks for a deletion code and deletes the account with it', async () => {
+    mockedPost.mockResolvedValue({ data: undefined });
+
+    await httpAccountApi.requestDeletionCode('telegram');
+    await httpAccountApi.deleteAccount('telegram', '123456');
+
+    expect(mockedPost).toHaveBeenNthCalledWith(1, DELETION_CODE_PATH, { method: 'telegram' });
+    expect(mockedPost).toHaveBeenNthCalledWith(2, DELETION_PATH, {
+      method: 'telegram',
+      code: '123456',
+    });
+  });
+
+  it('turns a refused deletion into an error with its code', async () => {
+    mockedPost.mockRejectedValue(failWith(400, { code: 'code_expired', detail: 'expired' }));
+
+    await expect(httpAccountApi.deleteAccount('email', '123456')).rejects.toMatchObject({
+      code: 'code_expired',
+    });
   });
 });
