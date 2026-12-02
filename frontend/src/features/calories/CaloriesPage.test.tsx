@@ -11,6 +11,11 @@ vi.mock('../../api/food', async () => {
   return { foodApi: delegatingFoodApi };
 });
 
+// No saved recipes: the add-food sheet lists none (FC-806).
+vi.mock('../../api/recipes', () => ({
+  recipesApi: { listRecipes: () => Promise.resolve([]) },
+}));
+
 // No fridge in these tests, so the product field is a plain text field.
 vi.mock('../fridges/useFridges', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../fridges/useFridges')>()),
