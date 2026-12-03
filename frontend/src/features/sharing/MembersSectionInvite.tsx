@@ -7,7 +7,7 @@ import { INVITE_MAX_USES_LIMIT } from '../../api/membersTypes';
 import { useCreateInvite } from './useMembers';
 
 const DEFAULT_MAX_USES = 2;
-const MAX_USES_OPTIONS = Array.from({ length: INVITE_MAX_USES_LIMIT }, (_, index) => index + 1);
+const MAX_USES_OPTIONS = Array.from(Array(INVITE_MAX_USES_LIMIT).keys(), (index) => index + 1);
 
 type MembersSectionInviteProps = {
   fridge: Fridge;
