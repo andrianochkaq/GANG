@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 
@@ -22,7 +23,7 @@ type ProductCardProps = {
 
 // One product (board Fridge3): name and expiry badge, then − amount +,
 // and the delete icon. The name opens the edit screen.
-export default function ProductCard({
+function ProductCard({
   item,
   onDecrease,
   onIncrease,
@@ -114,3 +115,7 @@ export default function ProductCard({
     </li>
   );
 }
+
+// A fridge can hold hundreds of products; a card repaints only when its own
+// item changes, not on every tap elsewhere in the list.
+export default memo(ProductCard);

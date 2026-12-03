@@ -926,3 +926,8 @@ button { cursor: pointer; }
 }
 .fc-recipeeditor__up svg { transform: rotate(180deg); }
 .fc-recipeeditor__row .fc-iconbtn:disabled { color: var(--text-subtle); cursor: default; }
+
+/* Performance (FC-909): rows far off screen are not laid out or painted until
+   they scroll near, so a fridge with hundreds of products opens fast. */
+.fc-product { content-visibility: auto; contain-intrinsic-size: auto 96px; }
+.fc-fridge__skeletons { display: flex; flex-direction: column; gap: var(--space-8); }

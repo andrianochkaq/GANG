@@ -5,6 +5,7 @@ import { getAuthErrorMessageKey } from '../../api/authErrors';
 import { RECEIPT_IMAGE_TYPES } from '../../api/receiptsTypes';
 import type { FileProblem } from './receiptFormat';
 import { checkReceiptFile } from './receiptFormat';
+import { canCompressReceipt, compressReceiptImage } from './receiptImage';
 import { useUploadReceipt } from './useReceipt';
 
 // The gallery picker lists HEIC photos only when the extension is named too.
@@ -22,16 +23,36 @@ export default function ReceiptUpload({ fridgeId, onUploaded }: ReceiptUploadPro
   const { t } = useTranslation();
   const upload = useUploadReceipt(fridgeId);
   const [problem, setProblem] = useState<FileProblem | null>(null);
+  const [isShrinking, setIsShrinking] = useState(false);
+  const isBusy = upload.isPending || isShrinking;
+
+  function startUpload(file: File) {
+    const found = checkReceiptFile(file);
+    setProblem(found);
+    if (found) return;
+    upload.mutate(file, { onSuccess: (receipt) => onUploaded(receipt.id) });
+  }
 
   function handleFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     // The same photo picked again must fire change again.
     event.target.value = '';
     if (!file) return;
-    const found = checkReceiptFile(file);
-    setProblem(found);
-    if (found) return;
-    upload.mutate(file, { onSuccess: (receipt) => onUploaded(receipt.id) });
+    // A big photo is shrunk first, so only a wrong type stops it before that.
+    const first = checkReceiptFile(file);
+    if (first === 'wrongType') {
+      setProblem(first);
+      return;
+    }
+    if (!canCompressReceipt(file)) {
+      startUpload(file);
+      return;
+    }
+    setProblem(null);
+    setIsShrinking(true);
+    void compressReceiptImage(file)
+      .then(startUpload)
+      .finally(() => setIsShrinking(false));
   }
 
   const serverError = upload.isError ? getAuthErrorMessageKey(upload.error) : null;
@@ -55,7 +76,7 @@ export default function ReceiptUpload({ fridgeId, onUploaded }: ReceiptUploadPro
             className="fc-sr"
             accept={ACCEPT}
             capture="environment"
-            disabled={upload.isPending}
+            disabled={isBusy}
             onChange={handleFile}
           />
           {t('receipt.camera')}
@@ -65,14 +86,14 @@ export default function ReceiptUpload({ fridgeId, onUploaded }: ReceiptUploadPro
             type="file"
             className="fc-sr"
             accept={ACCEPT}
-            disabled={upload.isPending}
+            disabled={isBusy}
             onChange={handleFile}
           />
           {t('receipt.gallery')}
         </label>
       </div>
 
-      {upload.isPending && (
+      {isBusy && (
         <p className="fc-receipt__uploadtext" role="status">
           {t('receipt.uploading')}
         </p>

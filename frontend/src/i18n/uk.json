@@ -1,6 +1,7 @@
 {
   "app": {
-    "name": "FreeCook"
+    "name": "FreeCook",
+    "loading": "Завантажуємо екран…"
   },
   "theme": {
     "colors": {

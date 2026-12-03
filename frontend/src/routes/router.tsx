@@ -7,32 +7,13 @@ import LoginPage from '../features/auth/LoginPage';
 import PhoneLoginPage from '../features/auth/PhoneLoginPage';
 import ResetPasswordPage from '../features/auth/ResetPasswordPage';
 import TelegramLoginPage from '../features/auth/TelegramLoginPage';
-import HealthStatusPage from '../features/health/HealthStatusPage';
 import ProfileGate from '../features/onboarding/ProfileGate';
 import ThemePicker from '../features/onboarding/ThemePicker';
 import { ONBOARDING_COLOR_PATH } from '../features/onboarding/onboardingPaths';
 import GuestRoute from './GuestRoute';
 import AppShell from '../components/layout/AppShell';
-import ActivityFeed from '../features/fridge/ActivityFeed';
-import AddProductSheet from '../features/fridge/AddProductSheet';
-import EditProductPage from '../features/fridge/EditProductPage';
-import FridgePage from '../features/fridge/FridgePage';
-import HomePage from '../features/home/HomePage';
-import FridgeSwitcher from '../features/fridges/FridgeSwitcher';
 import JoinPage from '../features/sharing/JoinPage';
-import MembersPage from '../features/sharing/MembersPage';
-import NotFoundPage from '../features/placeholder/NotFoundPage';
-import EditProfilePage from '../features/profile/EditProfilePage';
-import ProfilePage from '../features/profile/ProfilePage';
-import CalorieSettings from '../features/calories/CalorieSettings';
-import CaloriesPage from '../features/calories/CaloriesPage';
-import ChefPage from '../features/chef/ChefPage';
-import ReceiptPage from '../features/receipts/ReceiptPage';
-import RecipeDetailPage from '../features/recipes/RecipeDetailPage';
-import RecipeEditorPage from '../features/recipes/RecipeEditorPage';
-import RecipeJournalPage from '../features/recipes/RecipeJournalPage';
-import ShoppingPage from '../features/shopping/ShoppingPage';
-import WaterPage from '../features/water/WaterPage';
+import { lazyPage } from './lazyPage';
 import { APP_PATHS } from './paths';
 import ProtectedRoute from './ProtectedRoute';
 
@@ -66,20 +47,32 @@ export const routes: RouteObject[] = [
             children: [
               {
                 path: APP_PATHS.home,
-                element: <HomePage />,
+                element: lazyPage(() => import('../features/home/HomePage')),
               },
-              { path: APP_PATHS.chef, element: <ChefPage /> },
+              {
+                path: APP_PATHS.chef,
+                element: lazyPage(() => import('../features/chef/ChefPage')),
+              },
               {
                 path: APP_PATHS.calories,
-                element: <CaloriesPage />,
+                element: lazyPage(() => import('../features/calories/CaloriesPage')),
               },
-              { path: APP_PATHS.calorieSettings, element: <CalorieSettings /> },
+              {
+                path: APP_PATHS.calorieSettings,
+                element: lazyPage(() => import('../features/calories/CalorieSettings')),
+              },
               {
                 path: APP_PATHS.profile,
-                element: <ProfilePage />,
+                element: lazyPage(() => import('../features/profile/ProfilePage')),
               },
-              { path: APP_PATHS.profileEdit, element: <EditProfilePage /> },
-              { path: APP_PATHS.profileMembers, element: <MembersPage /> },
+              {
+                path: APP_PATHS.profileEdit,
+                element: lazyPage(() => import('../features/profile/EditProfilePage')),
+              },
+              {
+                path: APP_PATHS.profileMembers,
+                element: lazyPage(() => import('../features/sharing/MembersPage')),
+              },
               {
                 path: APP_PATHS.profilePassword,
                 element: <Navigate to={APP_PATHS.profileEdit} replace />,
@@ -90,26 +83,62 @@ export const routes: RouteObject[] = [
               },
               {
                 path: APP_PATHS.shopping,
-                element: <ShoppingPage />,
+                element: lazyPage(() => import('../features/shopping/ShoppingPage')),
               },
-              { path: APP_PATHS.fridge, element: <FridgePage /> },
-              { path: APP_PATHS.fridgeAdd, element: <AddProductSheet /> },
-              { path: APP_PATHS.fridgeReceipt, element: <ReceiptPage /> },
-              { path: APP_PATHS.fridgeActivity, element: <ActivityFeed /> },
-              { path: `${APP_PATHS.fridge}/items/:itemId`, element: <EditProductPage /> },
+              {
+                path: APP_PATHS.fridge,
+                element: lazyPage(() => import('../features/fridge/FridgePage')),
+              },
+              {
+                path: APP_PATHS.fridgeAdd,
+                element: lazyPage(() => import('../features/fridge/AddProductSheet')),
+              },
+              {
+                path: APP_PATHS.fridgeReceipt,
+                element: lazyPage(() => import('../features/receipts/ReceiptPage')),
+              },
+              {
+                path: APP_PATHS.fridgeActivity,
+                element: lazyPage(() => import('../features/fridge/ActivityFeed')),
+              },
+              {
+                path: `${APP_PATHS.fridge}/items/:itemId`,
+                element: lazyPage(() => import('../features/fridge/EditProductPage')),
+              },
               {
                 path: APP_PATHS.fridges,
-                element: <FridgeSwitcher />,
+                element: lazyPage(() => import('../features/fridges/FridgeSwitcher')),
               },
-              { path: APP_PATHS.recipes, element: <RecipeJournalPage /> },
-              { path: APP_PATHS.recipeNew, element: <RecipeEditorPage /> },
-              { path: `${APP_PATHS.recipes}/:recipeId`, element: <RecipeDetailPage /> },
-              { path: `${APP_PATHS.recipes}/:recipeId/edit`, element: <RecipeEditorPage /> },
-              { path: APP_PATHS.water, element: <WaterPage /> },
+              {
+                path: APP_PATHS.recipes,
+                element: lazyPage(() => import('../features/recipes/RecipeJournalPage')),
+              },
+              {
+                path: APP_PATHS.recipeNew,
+                element: lazyPage(() => import('../features/recipes/RecipeEditorPage')),
+              },
+              {
+                path: `${APP_PATHS.recipes}/:recipeId`,
+                element: lazyPage(() => import('../features/recipes/RecipeDetailPage')),
+              },
+              {
+                path: `${APP_PATHS.recipes}/:recipeId/edit`,
+                element: lazyPage(() => import('../features/recipes/RecipeEditorPage')),
+              },
+              {
+                path: APP_PATHS.water,
+                element: lazyPage(() => import('../features/water/WaterPage')),
+              },
               // The backend check from FC-003, kept for local setup; not in the nav.
-              { path: APP_PATHS.health, element: <HealthStatusPage /> },
+              {
+                path: APP_PATHS.health,
+                element: lazyPage(() => import('../features/health/HealthStatusPage')),
+              },
               // Unknown paths: logged-out users still go to /login first.
-              { path: '*', element: <NotFoundPage /> },
+              {
+                path: '*',
+                element: lazyPage(() => import('../features/placeholder/NotFoundPage')),
+              },
             ],
           },
         ],

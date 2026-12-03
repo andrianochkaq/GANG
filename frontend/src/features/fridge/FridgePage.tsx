@@ -55,6 +55,9 @@ export default function FridgePage() {
   const consumeItem = useConsumeItem(fridgeId);
   const deleteItem = useDeleteItem(fridgeId);
   const restoreItem = useAddItem(fridgeId);
+  // mutate keeps its identity between renders, so the cards' handlers do too.
+  const { mutate: updateMutate } = updateItem;
+  const { mutate: consumeMutate } = consumeItem;
 
   const [view, setView] = useState<FridgeView>(
     () => (location.state as FridgeLocationState)?.view ?? 'categories',
@@ -92,47 +95,58 @@ export default function FridgePage() {
         : items,
     [items, query, t],
   );
+  const sortedItems = useMemo(() => [...items].sort(byExpiry), [items]);
+  const sortedFound = useMemo(() => [...found].sort(byExpiry), [found]);
   const groups = useMemo(() => {
     const bySlug = new Map<string, FridgeItem[]>();
-    for (const item of [...items].sort(byExpiry)) {
+    for (const item of sortedItems) {
       bySlug.set(item.category, [...(bySlug.get(item.category) ?? []), item]);
     }
     return [...bySlug.entries()].sort(
       ([first], [second]) => categoryOrder(first) - categoryOrder(second),
     );
-  }, [items]);
+  }, [sortedItems]);
 
-  function showError(error: unknown) {
-    const message = getAuthErrorMessageKey(error);
-    setActionError(
-      message.key === 'auth.errors.unknown'
-        ? t('fridge.actionError')
-        : t(message.key, { detail: message.detail }),
-    );
-  }
+  const showError = useCallback(
+    (error: unknown) => {
+      const message = getAuthErrorMessageKey(error);
+      setActionError(
+        message.key === 'auth.errors.unknown'
+          ? t('fridge.actionError')
+          : t(message.key, { detail: message.detail }),
+      );
+    },
+    [t],
+  );
 
-  function increase(item: FridgeItem, step: number) {
-    setActionError(null);
-    const quantity = Math.min(round(item.quantity + step), MAX_ITEM_QUANTITY);
-    updateItem.mutate({ itemId: item.id, patch: { quantity } }, { onError: showError });
-  }
+  const increase = useCallback(
+    (item: FridgeItem, step: number) => {
+      setActionError(null);
+      const quantity = Math.min(round(item.quantity + step), MAX_ITEM_QUANTITY);
+      updateMutate({ itemId: item.id, patch: { quantity } }, { onError: showError });
+    },
+    [updateMutate, showError],
+  );
 
-  function decrease(item: FridgeItem, step: number) {
-    setActionError(null);
-    // Never more than is there: the last tap uses the item up.
-    const amount = Math.min(step, item.quantity);
-    consumeItem.mutate(
-      { item, amount },
-      {
-        onError: showError,
-        onSuccess: (result) => {
-          if (result.removed) {
-            setRemoval({ item, messageKey: 'usedUp' });
-          }
+  const decrease = useCallback(
+    (item: FridgeItem, step: number) => {
+      setActionError(null);
+      // Never more than is there: the last tap uses the item up.
+      const amount = Math.min(step, item.quantity);
+      consumeMutate(
+        { item, amount },
+        {
+          onError: showError,
+          onSuccess: (result) => {
+            if (result.removed) {
+              setRemoval({ item, messageKey: 'usedUp' });
+            }
+          },
         },
-      },
-    );
-  }
+      );
+    },
+    [consumeMutate, showError],
+  );
 
   function confirmDelete() {
     const item = toDelete;
@@ -249,7 +263,17 @@ export default function FridgePage() {
         </p>
       )}
 
-      {itemsQuery.isPending && <p className="fc-fridge__status">{t('fridge.loading')}</p>}
+      {itemsQuery.isPending && (
+        <div className="fc-fridge__skeletons" aria-busy="true">
+          <p className="fc-sr" role="status">
+            {t('fridge.loading')}
+          </p>
+          <span className="fc-skeleton fc-skeleton--row" />
+          <span className="fc-skeleton fc-skeleton--row" />
+          <span className="fc-skeleton fc-skeleton--row" />
+          <span className="fc-skeleton fc-skeleton--row" />
+        </div>
+      )}
 
       {itemsQuery.isError && (
         <div className="fc-fridge__status" role="alert">
@@ -283,7 +307,7 @@ export default function FridgePage() {
           </div>
           {found.length > 0 && (
             <ul className="fc-fridge__list" aria-label={t('fridge.resultsLabel')}>
-              {[...found].sort(byExpiry).map((item) => (
+              {sortedFound.map((item) => (
                 <ProductCard key={item.id} item={item} {...cardHandlers} />
               ))}
             </ul>
@@ -324,7 +348,7 @@ export default function FridgePage() {
             )}
             {shownView === 'all' && (
               <ul className="fc-fridge__list" aria-label={t('fridge.allLabel')}>
-                {[...items].sort(byExpiry).map((item) => (
+                {sortedItems.map((item) => (
                   <ProductCard key={item.id} item={item} {...cardHandlers} />
                 ))}
               </ul>
