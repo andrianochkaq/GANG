@@ -217,7 +217,7 @@ describe('HomePage', () => {
 
     fireEvent.click(await screen.findByRole('link', { name: 'Наш холодильник · 3 учасники' }));
     await waitFor(() => expect(router.getPathname()).toBe('/fridges'));
-    const row = screen.getByText('На дачі').closest('li') as HTMLElement;
+    const row = (await screen.findByText('На дачі')).closest('li') as HTMLElement;
     fireEvent.click(within(row).getAllByRole('button')[0]);
 
     await waitFor(() => expect(router.getPathname()).toBe('/'));
