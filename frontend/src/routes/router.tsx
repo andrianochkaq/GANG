@@ -20,6 +20,7 @@ import FridgePage from '../features/fridge/FridgePage';
 import HomePage from '../features/home/HomePage';
 import FridgeSwitcher from '../features/fridges/FridgeSwitcher';
 import JoinPage from '../features/sharing/JoinPage';
+import MembersPage from '../features/sharing/MembersPage';
 import NotFoundPage from '../features/placeholder/NotFoundPage';
 import EditProfilePage from '../features/profile/EditProfilePage';
 import ProfilePage from '../features/profile/ProfilePage';
@@ -78,6 +79,7 @@ export const routes: RouteObject[] = [
                 element: <ProfilePage />,
               },
               { path: APP_PATHS.profileEdit, element: <EditProfilePage /> },
+              { path: APP_PATHS.profileMembers, element: <MembersPage /> },
               {
                 path: APP_PATHS.profilePassword,
                 element: <Navigate to={APP_PATHS.profileEdit} replace />,

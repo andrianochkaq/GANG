@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { recipesApi } from '../../api/recipes';
 import { APP_PATHS } from '../../routes/paths';
 import { useCurrentFridge } from '../fridges/useFridges';
+import { usePendingRequestCount } from '../sharing/useMembers';
 
 const RECIPE_COUNT_KEY = ['recipes', 'count'] as const;
 
@@ -19,6 +20,7 @@ export default function ProfilePageFridges() {
     gcTime: 0,
   });
   const recipeCount = recipesQuery.data;
+  const requestCount = usePendingRequestCount(fridge?.id);
 
   return (
     <section className="fc-card" aria-labelledby="profile-fridges-title">
@@ -35,8 +37,7 @@ export default function ProfilePageFridges() {
           <span className="fc-listrow__meta">{t('profile.fridges.current')}</span>
         </span>
       </Link>
-      {/* The members screen and the join-request badge arrive with FC-704. */}
-      <Link to={APP_PATHS.fridges} className="fc-listrow">
+      <Link to={APP_PATHS.profileMembers} className="fc-listrow">
         <span className="fc-listrow__main">
           <span className="fc-listrow__title">{t('profile.fridges.members')}</span>
           {fridge ? (
@@ -45,6 +46,11 @@ export default function ProfilePageFridges() {
             </span>
           ) : null}
         </span>
+        {requestCount > 0 ? (
+          <span className="fc-badge fc-badge--soft">
+            {t('profile.fridges.membersRequests', { count: requestCount })}
+          </span>
+        ) : null}
       </Link>
       <Link to={APP_PATHS.recipes} className="fc-listrow">
         <span className="fc-listrow__main">

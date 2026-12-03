@@ -14,6 +14,8 @@ export const APP_PATHS = {
   profilePassword: '/profile/password',
   // Opens the linked logins on the Edit profile screen (FC-612).
   profileTelegramLink: '/profile/telegram',
+  // Members and invitation links of the current fridge (FC-704).
+  profileMembers: '/profile/members',
   shopping: '/shopping',
   fridges: '/fridges',
   fridge: '/fridge',

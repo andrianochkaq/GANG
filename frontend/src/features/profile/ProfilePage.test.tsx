@@ -55,6 +55,20 @@ vi.mock('../../api/fridges', () => ({
     ],
   },
 }));
+vi.mock('../../api/members', () => ({
+  membersApi: {
+    listMembers: async () => [
+      {
+        id: 'm1',
+        name: 'Максим',
+        role: 'member',
+        status: 'pending',
+        isYou: false,
+        joinedAt: '2026-11-30T12:00:00Z',
+      },
+    ],
+  },
+}));
 vi.mock('../../api/recipes', () => ({
   recipesApi: {
     listRecipes: async () => [
@@ -111,6 +125,14 @@ describe('ProfilePage', () => {
     expect(screen.getByRole('heading', { name: 'Холодильники' })).toBeTruthy();
     expect(await screen.findByText('Домашній')).toBeTruthy();
     expect(await screen.findByText('1 рецепт')).toBeTruthy();
+  });
+
+  it('shows a badge when someone waits for an answer on a link', async () => {
+    renderProfile();
+    expect(await screen.findByText('1 запит')).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Учасники і запрошення/ }).getAttribute('href')).toBe(
+      '/profile/members',
+    );
   });
 
   it('hides change password for an account without an email', async () => {
