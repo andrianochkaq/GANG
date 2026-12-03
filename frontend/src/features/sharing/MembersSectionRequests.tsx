@@ -11,10 +11,7 @@ type MembersSectionRequestsProps = {
 };
 
 // People who followed the user's link and wait for an answer.
-export default function MembersSectionRequests({
-  fridge,
-  requests,
-}: MembersSectionRequestsProps) {
+export default function MembersSectionRequests({ fridge, requests }: MembersSectionRequestsProps) {
   const { t } = useTranslation();
   const approve = useApproveRequest(fridge.id);
   const reject = useRejectRequest(fridge.id);
