@@ -1,3 +1,4 @@
+import i18n from '../i18n';
 import type { FridgeInvite, FridgeMember, MembersApi } from './membersTypes';
 
 // In-memory stand-in for the members and invitations endpoints, switched on
@@ -18,7 +19,7 @@ function createState(): FridgeState {
     members: [
       {
         id: 'm-you',
-        name: 'Ви',
+        name: i18n.t('members.mock.you'),
         role: 'owner',
         status: 'active',
         isYou: true,
@@ -26,7 +27,7 @@ function createState(): FridgeState {
       },
       {
         id: 'm-olena',
-        name: 'Олена',
+        name: i18n.t('members.mock.olena'),
         role: 'member',
         status: 'active',
         isYou: false,
@@ -34,7 +35,7 @@ function createState(): FridgeState {
       },
       {
         id: 'm-maksym',
-        name: 'Максим',
+        name: i18n.t('members.mock.maksym'),
         role: 'member',
         status: 'pending',
         isYou: false,
@@ -95,7 +96,7 @@ export function createMockMembersApi(delayMs = RESPONSE_DELAY_MS): MembersApi {
         useCount: 0,
         expiresAt,
         createdBy: 'm-you',
-        createdByName: 'Ви',
+        createdByName: i18n.t('members.mock.you'),
       };
       state.invites = [invite, ...state.invites];
       return { ...invite };

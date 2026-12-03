@@ -6,7 +6,7 @@ const DATE_FORMAT = new Intl.DateTimeFormat('uk-UA', {
   year: 'numeric',
 });
 
-// "10 січня 2026 р."; an unreadable value gives an empty string.
+// The date as day, month name and year in Ukrainian; an unreadable value gives an empty string.
 export function formatMemberDate(isoDate: string): string {
   const date = new Date(isoDate);
   return Number.isNaN(date.getTime()) ? '' : DATE_FORMAT.format(date);
