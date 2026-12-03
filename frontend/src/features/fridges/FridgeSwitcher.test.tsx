@@ -120,10 +120,11 @@ describe('FridgeSwitcher', () => {
 
     await waitFor(() => expect(router.getPathname()).toBe('/'));
     expect(select).toHaveBeenCalledWith(DACHA.id);
-    expect(screen.queryByRole('dialog')).toBeNull();
+    // The home screen is its own chunk: the switcher stays until it has loaded.
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await waitFor(() => expect(getSidebarCardName()).toBe('На дачі'));
     // The home screen shows the new fridge too (FC-406).
-    expect(screen.getByRole('link', { name: 'На дачі · 2 учасники' })).toBeTruthy();
+    expect(await screen.findByRole('link', { name: 'На дачі · 2 учасники' })).toBeTruthy();
   });
 
   it('keeps the choice for the next visit (the backend remembers it)', async () => {
