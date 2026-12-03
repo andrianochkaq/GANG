@@ -15,7 +15,7 @@ vi.mock('./productFormat', async (importOriginal) => {
 const ITEM_COUNT = 200;
 
 function makeItems(): FridgeItem[] {
-  return Array.from({ length: ITEM_COUNT }, (_, index) => ({
+  return Array.from(Array(ITEM_COUNT).keys(), (index) => ({
     id: `item-${index}`,
     name: `Продукт ${index}`,
     catalogProduct: null,
