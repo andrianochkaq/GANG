@@ -29,6 +29,10 @@ test('a user cooks a recipe from the AI Chef and writes off the products', async
   await page.getByLabel('Повідомлення AI-кухарю').fill('Що приготувати на сніданок?');
   await page.getByRole('button', { name: 'Надіслати' }).click();
 
+  // Either the recipe or an error message shows up; an error is reported with
+  // its text, so a failed run says what the page showed.
+  await expect(page.getByText('Яєчні млинці').or(page.getByRole('alert')).first()).toBeVisible();
+  expect(await page.getByRole('alert').allTextContents()).toEqual([]);
   await expect(page.getByText('Яєчні млинці')).toBeVisible();
   await expect(page.getByText('немає вдома')).toBeVisible();
   await page.getByRole('button', { name: 'Страву приготовано' }).click();

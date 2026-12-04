@@ -19,7 +19,12 @@ test('a guest joins a fridge by an invitation link and the owner approves', asyn
   await openApp(page, '/profile/members');
 
   await page.getByRole('button', { name: 'Створити посилання' }).click();
-  const linkText = await page.getByText(JOIN_LINK_PATTERN).first().textContent();
+  // Either the link or an error message shows up; an error is reported with
+  // its text, so a failed run says what the page showed.
+  const link = page.getByText(JOIN_LINK_PATTERN).first();
+  await expect(link.or(page.getByRole('alert').first())).toBeVisible();
+  expect(await page.getByRole('alert').allTextContents()).toEqual([]);
+  const linkText = await link.textContent();
   const token = JOIN_LINK_PATTERN.exec(linkText ?? '')?.[1];
   if (!token) throw new Error('The new invitation link did not show up.');
 
