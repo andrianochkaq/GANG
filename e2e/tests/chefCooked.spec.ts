@@ -6,6 +6,7 @@ import {
   ensureFridge,
   listFridgeItems,
   openApp,
+  probeChefApi,
   signInBrowser,
 } from './helpers/api';
 
@@ -32,7 +33,11 @@ test('a user cooks a recipe from the AI Chef and writes off the products', async
   // Either the recipe or an error message shows up; an error is reported with
   // its text, so a failed run says what the page showed.
   await expect(page.getByText('Яєчні млинці').or(page.getByRole('alert')).first()).toBeVisible();
-  expect(await page.getByRole('alert').allTextContents()).toEqual([]);
+  const alerts = await page.getByRole('alert').allTextContents();
+  if (alerts.length > 0) {
+    const probe = await probeChefApi(request, user, fridgeId);
+    throw new Error(`The chat showed: ${alerts.join(' | ')}. The API said: ${probe}`);
+  }
   await expect(page.getByText('Яєчні млинці')).toBeVisible();
   await expect(page.getByText('немає вдома')).toBeVisible();
   await page.getByRole('button', { name: 'Страву приготовано' }).click();

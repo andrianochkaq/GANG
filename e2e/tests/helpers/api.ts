@@ -107,3 +107,31 @@ export async function openApp(page: Page, path = '/'): Promise<void> {
   }
   if (path !== '/') await page.goto(path);
 }
+
+// For a failed chef journey: asks the AI Chef through the API and returns what
+// the backend answered (status and the start of the body), so the report of a
+// failed run names the cause instead of the generic message of the page.
+export async function probeChefApi(
+  request: APIRequestContext,
+  user: TestUser,
+  fridgeId: string,
+): Promise<string> {
+  try {
+    const headers = authHeaders(user.access);
+    const conversation = await request.post(`${API_URL}/api/chef/conversations/`, {
+      headers,
+      data: { fridge: fridgeId },
+    });
+    if (!conversation.ok()) {
+      return `start ${conversation.status()}: ${(await conversation.text()).slice(0, 800)}`;
+    }
+    const { id } = (await conversation.json()) as { id: string };
+    const message = await request.post(`${API_URL}/api/chef/conversations/${id}/messages/`, {
+      headers,
+      data: { text: 'Що приготувати на сніданок?' },
+    });
+    return `message ${message.status()}: ${(await message.text()).slice(0, 800)}`;
+  } catch (error) {
+    return `probe failed: ${String(error)}`;
+  }
+}

@@ -35,6 +35,8 @@ def has_image(messages):
 def build_chat_answer(body):
     """Return the chat completion for a request: receipt or chef answer."""
     name = "receipt_lines" if has_image(body.get("messages", [])) else "chef_reply"
+    sys.stdout.write(f"mock-ai: answering with the {name} fixture\n")
+    sys.stdout.flush()
     return {
         "choices": [{"message": {"role": "assistant", "content": load_fixture(name)}}],
         "usage": {"prompt_tokens": 1, "completion_tokens": 1},
