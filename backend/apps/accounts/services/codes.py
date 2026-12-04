@@ -179,14 +179,24 @@ def _lock_target(target):
         cursor.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", [target])
 
 
+def get_ip_request_limit():
+    """Codes per hour for one IP address.
+
+    Production keeps the default of 5. The end-to-end stack sets
+    ``CODE_IP_REQUESTS_PER_HOUR`` higher, because all its test users sign up
+    from one address within minutes.
+    """
+    return getattr(settings, "CODE_IP_REQUESTS_PER_HOUR", MAX_CODE_REQUESTS_PER_HOUR)
+
+
 def _check_request_limits(target, ip_address, now):
     window_start = now - timedelta(minutes=REQUEST_WINDOW_MINUTES)
     recent_codes = OneTimeCode.objects.filter(created_at__gt=window_start)
-    scopes = [recent_codes.filter(target=target)]
+    scopes = [(recent_codes.filter(target=target), MAX_CODE_REQUESTS_PER_HOUR)]
     if ip_address:
-        scopes.append(recent_codes.filter(ip_address=ip_address))
-    for scope in scopes:
-        if scope.count() >= MAX_CODE_REQUESTS_PER_HOUR:
+        scopes.append((recent_codes.filter(ip_address=ip_address), get_ip_request_limit()))
+    for scope, limit in scopes:
+        if scope.count() >= limit:
             oldest_created_at = scope.order_by("created_at").first().created_at
             free_at = oldest_created_at + timedelta(minutes=REQUEST_WINDOW_MINUTES)
             raise CodeRequestLimitError(_count_seconds_until(free_at, now))

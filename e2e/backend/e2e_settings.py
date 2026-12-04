@@ -28,10 +28,11 @@ AI_PROVIDER = "openai"
 AI_API_KEY = "e2e-mock-key"
 AI_MAX_RETRIES = 0
 
-# Every journey signs up its own user (the invitation journey two), and a
-# real run sends more email codes from one address than the production limit
-# of 5 an hour. Only the limit of the caller's address is raised; the limit
-# per email address stays as it is.
+# Every journey signs up its own user (the invitation journey two), so a run
+# asks for more email codes from one address than the production limit of
+# 5 an hour. Only the limit of the caller's address is raised, in the
+# throttle and in the code service; the limit per email address stays.
+CODE_IP_REQUESTS_PER_HOUR = 1000
 REST_FRAMEWORK = {  # noqa: F405
     **REST_FRAMEWORK,  # noqa: F405
     "DEFAULT_THROTTLE_RATES": {
