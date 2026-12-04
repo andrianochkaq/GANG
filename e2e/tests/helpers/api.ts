@@ -108,6 +108,17 @@ export async function openApp(page: Page, path = '/'): Promise<void> {
   if (path !== '/') await page.goto(path);
 }
 
+// Django's debug page of a crash is a long HTML page. The useful parts are the
+// error and where it was raised; other bodies (JSON errors) are cut short.
+function describeBackendError(body: string): string {
+  const pick = (pattern: RegExp): string | undefined => pattern.exec(body)?.[1]?.trim();
+  const title = pick(/<title>([\s\S]*?)<\/title>/);
+  const value = pick(/<pre class="exception_value">([\s\S]*?)<\/pre>/);
+  const location = pick(/<th>Exception Location:<\/th>\s*<td>([\s\S]*?)<\/td>/);
+  if (!title && !value && !location) return body.slice(0, 800);
+  return [title, value, location].filter(Boolean).join(' | ').replace(/\s+/g, ' ').slice(0, 800);
+}
+
 // For a failed chef journey: asks the AI Chef through the API and returns what
 // the backend answered (status and the start of the body), so the report of a
 // failed run names the cause instead of the generic message of the page.
@@ -123,14 +134,14 @@ export async function probeChefApi(
       data: { fridge: fridgeId },
     });
     if (!conversation.ok()) {
-      return `start ${conversation.status()}: ${(await conversation.text()).slice(0, 800)}`;
+      return `start ${conversation.status()}: ${describeBackendError(await conversation.text())}`;
     }
     const { id } = (await conversation.json()) as { id: string };
     const message = await request.post(`${API_URL}/api/chef/conversations/${id}/messages/`, {
       headers,
       data: { text: 'Що приготувати на сніданок?' },
     });
-    return `message ${message.status()}: ${(await message.text()).slice(0, 800)}`;
+    return `message ${message.status()}: ${describeBackendError(await message.text())}`;
   } catch (error) {
     return `probe failed: ${String(error)}`;
   }

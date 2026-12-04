@@ -18,6 +18,9 @@ test('a guest joins a fridge by an invitation link and the owner approves', asyn
   await signInBrowser(page, owner);
   await openApp(page, '/profile/members');
 
+  // Wait until the members are loaded: a click while the screen is still
+  // swapping its placeholder for the cards can be lost.
+  await expect(page.getByText(/Користуються холодильником · 1/)).toBeVisible();
   await page.getByRole('button', { name: 'Створити посилання' }).click();
   // Either the link or an error message shows up; an error is reported with
   // its text, so a failed run says what the page showed.
