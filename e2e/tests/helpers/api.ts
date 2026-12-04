@@ -93,14 +93,17 @@ export async function signInBrowser(page: Page, user: TestUser): Promise<void> {
 }
 
 // A new account lands on the colour screen once; confirm it to reach the app.
+// The colour step always happens on the home screen, then the wanted path is
+// opened: some screens (adding a product, the recipe editor) have no bottom
+// navigation to wait for.
 export async function openApp(page: Page, path = '/'): Promise<void> {
-  await page.goto(path);
+  await page.goto('/');
   const done = page.getByRole('button', { name: 'Готово' });
   const nav = page.getByRole('navigation', { name: 'Основна навігація' });
   await expect(done.or(nav)).toBeVisible();
   if (await done.isVisible()) {
     await done.click();
     await expect(nav).toBeVisible();
-    if (path !== '/') await page.goto(path);
   }
+  if (path !== '/') await page.goto(path);
 }

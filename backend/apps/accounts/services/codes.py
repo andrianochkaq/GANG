@@ -194,7 +194,8 @@ def _check_request_limits(target, ip_address, now):
     recent_codes = OneTimeCode.objects.filter(created_at__gt=window_start)
     scopes = [(recent_codes.filter(target=target), MAX_CODE_REQUESTS_PER_HOUR)]
     if ip_address:
-        scopes.append((recent_codes.filter(ip_address=ip_address), get_ip_request_limit()))
+        ip_scope = recent_codes.filter(ip_address=ip_address)
+        scopes.append((ip_scope, get_ip_request_limit()))
     for scope, limit in scopes:
         if scope.count() >= limit:
             oldest_created_at = scope.order_by("created_at").first().created_at

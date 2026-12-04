@@ -1,4 +1,7 @@
-from apps.accounts.services.codes import MAX_CODE_REQUESTS_PER_HOUR, get_ip_request_limit
+from apps.accounts.services.codes import (
+    MAX_CODE_REQUESTS_PER_HOUR,
+    get_ip_request_limit,
+)
 
 
 def test_ip_limit_is_five_codes_an_hour_by_default(settings):
