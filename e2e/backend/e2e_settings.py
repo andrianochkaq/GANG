@@ -6,7 +6,8 @@ replaced so a test run needs no network and no key:
 - the LLM provider is the stand-in in ``e2e/mock-ai`` (its address comes
   from ``E2E_MOCK_AI_URL``);
 - email goes to Mailpit, as in development;
-- text messages are printed, and the Telegram bot is not started.
+- text messages are printed, and the Telegram bot is not started;
+- the email-code limit per caller address is raised, so many journeys can sign up in one run.
 """
 
 import os
@@ -26,6 +27,19 @@ AI_PROVIDER = "openai"
 # Not a secret: the stand-in accepts any key.
 AI_API_KEY = "e2e-mock-key"
 AI_MAX_RETRIES = 0
+
+# Every journey signs up its own user (the invitation journey two), and a
+# real run sends more email codes from one address than the production limit
+# of 5 an hour. Only the limit of the caller's address is raised; the limit
+# per email address stays as it is.
+REST_FRAMEWORK = {  # noqa: F405
+    **REST_FRAMEWORK,  # noqa: F405
+    "DEFAULT_THROTTLE_RATES": {
+        **REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"],  # noqa: F405
+        "code_ip": "1000/hour",
+        "login_ip": "1000/hour",
+    },
+}
 
 SMS_BACKEND = "core.sms.ConsoleSmsBackend"
 TELEGRAM_BOT_TOKEN = ""

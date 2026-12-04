@@ -2,9 +2,9 @@ import { defineConfig, devices } from '@playwright/test';
 
 const APP_URL = process.env.E2E_APP_URL ?? 'http://localhost:5173';
 
-// One browser, one worker: the journeys share one stack, and the backend
-// allows only 5 email codes per hour for one address of the caller, so each
-// journey signs up one user and no test is retried.
+// One browser, one worker: the journeys share one stack. Each journey signs
+// up its own user (e2e_settings.py raises the per-caller code limit for it)
+// and no test is retried.
 export default defineConfig({
   testDir: './tests',
   fullyParallel: false,
