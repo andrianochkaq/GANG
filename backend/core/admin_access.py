@@ -29,7 +29,8 @@ def read_client_address(request):
     the last entry is the one that cannot be forged by the caller.
     """
     forwarded = request.META.get(FORWARDED_FOR_HEADER, "")
-    raw_address = forwarded.split(",")[-1].strip() or request.META.get("REMOTE_ADDR", "")
+    last_forwarded = forwarded.split(",")[-1].strip()
+    raw_address = last_forwarded or request.META.get("REMOTE_ADDR", "")
     try:
         return ipaddress.ip_address(raw_address)
     except ValueError:

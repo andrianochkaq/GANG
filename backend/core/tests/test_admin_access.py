@@ -14,7 +14,9 @@ def run_middleware(path, allowed_entries, **headers):
 
 
 def test_a_listed_address_reaches_the_admin():
-    response = run_middleware("/admin/login/", ["203.0.113.7"], REMOTE_ADDR="203.0.113.7")
+    response = run_middleware(
+        "/admin/login/", ["203.0.113.7"], REMOTE_ADDR="203.0.113.7"
+    )
 
     assert response.status_code == 200
 

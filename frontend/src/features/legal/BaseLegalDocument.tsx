@@ -18,15 +18,10 @@ type BaseLegalDocumentProps = {
 // h1, then one card per section. Words come from the `legal.<kind>` keys.
 export default function BaseLegalDocument({ kind }: BaseLegalDocumentProps) {
   const { t } = useTranslation();
-  const sections = t(`legal.${kind}.sections`, {
-    returnObjects: true,
-  }) as LegalDocumentSection[];
+  const sections = t(`legal.${kind}.sections`, { returnObjects: true }) as LegalDocumentSection[];
 
   return (
-    <TheAuthLayout
-      brandTitle={t('auth.login.brandTitle')}
-      brandText={t('auth.login.brandText')}
-    >
+    <TheAuthLayout brandTitle={t('auth.login.brandTitle')} brandText={t('auth.login.brandText')}>
       <Link to="/login" className="fc-link">
         {t('auth.back.toLogin')}
       </Link>

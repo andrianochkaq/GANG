@@ -38,7 +38,9 @@ describe('legal pages', () => {
   it('show the terms at /terms', async () => {
     const { getPathname } = renderAppAt('/terms');
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Умови користування' })).toBeTruthy();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Умови користування' }),
+    ).toBeTruthy();
     expect(getPathname()).toBe('/terms');
     expect(screen.getByRole('link', { name: 'Повернутися до входу' })).toHaveAttribute(
       'href',
