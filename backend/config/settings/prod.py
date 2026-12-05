@@ -56,7 +56,15 @@ SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "same-origin"
 X_FRAME_OPTIONS = "DENY"
 
-MIDDLEWARE = [*MIDDLEWARE, "core.middleware.ContentSecurityPolicyMiddleware"]
+# The admin answers only to these addresses or networks (comma separated).
+# Empty means nobody: set it before you need the admin.
+ADMIN_ALLOWED_IPS = read_env_list("ADMIN_ALLOWED_IPS", [])
+
+MIDDLEWARE = [
+    "core.admin_access.AdminAllowedAddressMiddleware",
+    *MIDDLEWARE,
+    "core.middleware.ContentSecurityPolicyMiddleware",
+]
 
 # Codes, passwords and tokens never reach the log, even by accident.
 LOGGING = {

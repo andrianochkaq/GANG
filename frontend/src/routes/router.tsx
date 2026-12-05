@@ -7,6 +7,8 @@ import LoginPage from '../features/auth/LoginPage';
 import PhoneLoginPage from '../features/auth/PhoneLoginPage';
 import ResetPasswordPage from '../features/auth/ResetPasswordPage';
 import TelegramLoginPage from '../features/auth/TelegramLoginPage';
+import PrivacyPage from '../features/legal/PrivacyPage';
+import TermsPage from '../features/legal/TermsPage';
 import ProfileGate from '../features/onboarding/ProfileGate';
 import ThemePicker from '../features/onboarding/ThemePicker';
 import { ONBOARDING_COLOR_PATH } from '../features/onboarding/onboardingPaths';
@@ -31,6 +33,9 @@ export const routes: RouteObject[] = [
   },
   // Outside GuestRoute: the emailed link must work in any tab, logged in or not.
   { path: '/reset-password', element: <ResetPasswordPage /> },
+  // Legal pages are open to everyone, logged in or not.
+  { path: APP_PATHS.terms, element: <TermsPage /> },
+  { path: APP_PATHS.privacy, element: <PrivacyPage /> },
   {
     element: <ProtectedRoute />,
     children: [
