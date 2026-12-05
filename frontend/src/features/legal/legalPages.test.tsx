@@ -24,14 +24,11 @@ describe('legal pages', () => {
   it('open from the login screen without logging in', async () => {
     const { getPathname } = renderAppAt('/login');
 
-    expect(await screen.findByRole('link', { name: 'умовами користування' })).toHaveAttribute(
-      'href',
-      '/terms',
-    );
-    expect(screen.getByRole('link', { name: 'політикою конфіденційності' })).toHaveAttribute(
-      'href',
-      '/privacy',
-    );
+    const termsLink = await screen.findByRole('link', { name: 'умовами користування' });
+    const privacyLink = screen.getByRole('link', { name: 'політикою конфіденційності' });
+
+    expect(termsLink.getAttribute('href')).toBe('/terms');
+    expect(privacyLink.getAttribute('href')).toBe('/privacy');
     expect(getPathname()).toBe('/login');
   });
 
@@ -42,10 +39,8 @@ describe('legal pages', () => {
       await screen.findByRole('heading', { level: 1, name: 'Умови користування' }),
     ).toBeTruthy();
     expect(getPathname()).toBe('/terms');
-    expect(screen.getByRole('link', { name: 'Повернутися до входу' })).toHaveAttribute(
-      'href',
-      '/login',
-    );
+    const backLink = screen.getByRole('link', { name: 'Повернутися до входу' });
+    expect(backLink.getAttribute('href')).toBe('/login');
   });
 
   it('show the privacy policy at /privacy, with the health data section', async () => {
