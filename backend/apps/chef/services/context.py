@@ -44,11 +44,11 @@ def read_nutrition_goal(user):
     """Return the user's calorie goal, or ``None`` when it is not enabled.
 
     The goal lives in the user's profile (``docs/architecture.md``,
-    ``USER_PROFILE``): ``calories_enabled``, ``kcal_goal`` and ``goal``
+    ``USER_PROFILE``): ``is_calories_enabled``, ``kcal_goal`` and ``goal``
     (``lose``, ``maintain`` or ``gain``). Until a profile exists there is
     no goal and the Chef simply does not mention one.
     """
     profile = getattr(user, "profile", None)
-    if profile is None or not profile.calories_enabled or not profile.kcal_goal:
+    if profile is None or not profile.is_calories_enabled or not profile.kcal_goal:
         return None
     return {"kcal_goal": profile.kcal_goal, "goal": profile.goal}

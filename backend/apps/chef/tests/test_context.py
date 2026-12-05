@@ -4,6 +4,7 @@ from types import SimpleNamespace
 import pytest
 from django.utils import timezone
 
+from apps.accounts.models import UserProfile
 from apps.chef.models import ChefConversation
 from apps.chef.services.context import (
     MAX_USE_FIRST_ITEMS,
@@ -110,7 +111,7 @@ def test_there_is_no_goal_without_a_profile(conversation):
 
 
 def test_the_goal_is_given_when_calories_are_enabled():
-    profile = SimpleNamespace(calories_enabled=True, kcal_goal=1800, goal="lose")
+    profile = SimpleNamespace(is_calories_enabled=True, kcal_goal=1800, goal="lose")
     user = SimpleNamespace(profile=profile)
 
     assert read_nutrition_goal(user) == {"kcal_goal": 1800, "goal": "lose"}
@@ -119,9 +120,28 @@ def test_the_goal_is_given_when_calories_are_enabled():
 @pytest.mark.parametrize(
     "profile",
     [
-        SimpleNamespace(calories_enabled=False, kcal_goal=1800, goal="lose"),
-        SimpleNamespace(calories_enabled=True, kcal_goal=None, goal="lose"),
+        SimpleNamespace(is_calories_enabled=False, kcal_goal=1800, goal="lose"),
+        SimpleNamespace(is_calories_enabled=True, kcal_goal=None, goal="lose"),
     ],
 )
 def test_the_goal_is_left_out_when_not_enabled_or_not_set(profile):
     assert read_nutrition_goal(SimpleNamespace(profile=profile)) is None
+
+
+def test_the_goal_comes_from_a_real_profile(conversation):
+    UserProfile.objects.create(
+        user=conversation.user,
+        is_calories_enabled=True,
+        kcal_goal=1800,
+        goal="lose",
+    )
+
+    context = build_chef_context(conversation)
+
+    assert context["nutrition_goal"] == {"kcal_goal": 1800, "goal": "lose"}
+
+
+def test_a_real_profile_with_calories_off_gives_no_goal(conversation):
+    UserProfile.objects.create(user=conversation.user, kcal_goal=1800)
+
+    assert build_chef_context(conversation)["nutrition_goal"] is None
