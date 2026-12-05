@@ -30,6 +30,9 @@ export const APP_PATHS = {
   // Water balance (FC-609).
   water: '/water',
   health: '/health',
+  // Terms and privacy policy: open to everyone, linked from the login screen (FC-906).
+  terms: '/terms',
+  privacy: '/privacy',
 } as const;
 
 // Join by invitation link (FC-703); the token is the one from the link.

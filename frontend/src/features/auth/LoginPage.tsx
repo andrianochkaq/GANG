@@ -7,6 +7,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { authApi } from '../../api/auth';
 import { toAuthApiError } from '../../api/authErrors';
 import mascotUrl from '../../assets/mascot-fridge.png';
+import { APP_PATHS } from '../../routes/paths';
 import AuthErrorMessage from './AuthErrorMessage';
 import AuthIcon from './AuthIcon';
 import TheAuthLayout from './TheAuthLayout';
@@ -223,7 +224,17 @@ export default function LoginPage() {
         </Link>
       </div>
 
-      <p className="fc-auth__legal">{t('auth.legal')}</p>
+      <p className="fc-auth__legal">
+        {t('auth.legal.prefix')}{' '}
+        <Link to={APP_PATHS.terms} className="fc-link">
+          {t('auth.legal.terms')}
+        </Link>{' '}
+        {t('auth.legal.and')}{' '}
+        <Link to={APP_PATHS.privacy} className="fc-link">
+          {t('auth.legal.privacy')}
+        </Link>
+        .
+      </p>
     </TheAuthLayout>
   );
 }
