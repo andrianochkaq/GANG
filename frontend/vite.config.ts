@@ -12,6 +12,18 @@ export default defineConfig({
     host: true,
     port: 5173,
     strictPort: true,
+    // Screens are lazy chunks; compile them when the server starts, not on
+    // the first visit, so the first page load (and the e2e run) is not slow.
+    warmup: {
+      clientFiles: [
+        './src/main.tsx',
+        './src/features/**/*Page.tsx',
+        './src/features/fridges/FridgeSwitcher.tsx',
+        './src/features/fridge/ActivityFeed.tsx',
+        './src/features/fridge/AddProductSheet.tsx',
+        './src/features/calories/CalorieSettings.tsx',
+      ],
+    },
   },
   build: {
     rollupOptions: {
